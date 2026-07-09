@@ -24,7 +24,9 @@
       "Bash(curl -s -o /dev/null -w \"%{http_code} %{redirect_url}\\\\n\" http://localhost:3000/)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/login)",
       "Bash(git commit -q -m 'feat: dashboard shell — sidebar, topbar, overview, placeholders *)",
-      "Bash(git commit -q -m 'feat: brand domain — brands, product nodes, claims library, compliance view *)"
+      "Bash(git commit -q -m 'feat: brand domain — brands, product nodes, claims library, compliance view *)",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)"
     ]
   }
 }
