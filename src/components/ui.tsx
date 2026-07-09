@@ -3,6 +3,7 @@ import type {
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
+  TdHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
 
@@ -299,11 +300,16 @@ export function TRow({
 export function TCell({
   children,
   className = "",
+  ...props
 }: {
   children: ReactNode;
   className?: string;
-}) {
-  return <td className={`px-4 py-3 align-top ${className}`}>{children}</td>;
+} & TdHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <td className={`px-4 py-3 align-top ${className}`} {...props}>
+      {children}
+    </td>
+  );
 }
 
 /* ── Feedback ────────────────────────────────────────────────────────── */
