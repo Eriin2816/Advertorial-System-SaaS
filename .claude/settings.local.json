@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(pnpm --version)",
+      "Bash(yarn --version)",
+      "Bash(docker --version)",
+      "Bash(psql --version)",
+      "Bash(npx --yes create-next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm --turbopack --disable-git --yes)",
+      "Bash(npx --yes create-next-app@latest dashboardai-advertorial-saas --ts --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm --turbopack --disable-git --yes)",
+      "Bash(rsync -a /private/tmp/claude-501/-Users-sherwingarciamarcelo-Desktop-DashboardAI-Advertorial-SaaS/fc4ec687-ad72-465a-b71b-a79d0c75f99d/scratchpad/dashboardai-advertorial-saas/ /Users/sherwingarciamarcelo/Desktop/DashboardAI-Advertorial-SaaS/)",
+      "Bash(mv /private/tmp/claude-501/-Users-sherwingarciamarcelo-Desktop-DashboardAI-Advertorial-SaaS/fc4ec687-ad72-465a-b71b-a79d0c75f99d/scratchpad/docs-hold/*.md /Users/sherwingarciamarcelo/Desktop/DashboardAI-Advertorial-SaaS/)",
+      "Bash(npm install *)",
+      "Bash(npm audit *)",
+      "Bash(npm ls *)",
+      "Bash(npx drizzle-kit *)",
+      "Bash(npm run *)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit -q -m 'chore: scaffold Next.js app, planning docs, database schema + migrations + LifePro seed *)"
+    ]
+  }
+}
