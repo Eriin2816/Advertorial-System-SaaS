@@ -20,7 +20,10 @@
       "Bash(git commit -q -m 'chore: scaffold Next.js app, planning docs, database schema + migrations + LifePro seed *)",
       "Bash(node -e \"const p=require\\('./node_modules/next-auth/package.json'\\); console.log\\(JSON.stringify\\(p.exports, null, 1\\)\\)\")",
       "Bash(npx tsc *)",
-      "Bash(git commit -q -m 'feat: auth, multi-tenant orgs, RBAC, security middleware *)"
+      "Bash(git commit -q -m 'feat: auth, multi-tenant orgs, RBAC, security middleware *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} %{redirect_url}\\\\n\" http://localhost:3000/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/login)",
+      "Bash(git commit -q -m 'feat: dashboard shell — sidebar, topbar, overview, placeholders *)"
     ]
   }
 }
