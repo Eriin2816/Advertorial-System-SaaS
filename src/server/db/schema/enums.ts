@@ -4,6 +4,11 @@ import {
   DRAFT_STATUSES,
   PAGE_TYPES,
   CLAIM_CATEGORIES,
+  TRAINING_ITEM_TYPES,
+  TRAINING_SOURCES,
+  TRAINING_STATUSES,
+  SNAPSHOT_STATUSES,
+  JOB_STATUSES,
 } from "@/shared/types";
 
 export const memberRoleEnum = pgEnum("member_role", MEMBER_ROLES);
@@ -45,3 +50,13 @@ export const integrationStatusEnum = pgEnum("integration_status", [
   "error",
   "disabled",
 ]);
+
+/* ── Phase 2 ─────────────────────────────────────────────────────────── */
+export const trainingItemTypeEnum = pgEnum(
+  "training_item_type",
+  TRAINING_ITEM_TYPES,
+);
+export const trainingSourceEnum = pgEnum("training_source", TRAINING_SOURCES);
+export const trainingStatusEnum = pgEnum("training_status", TRAINING_STATUSES);
+export const snapshotStatusEnum = pgEnum("snapshot_status", SNAPSHOT_STATUSES);
+export const jobStatusEnum = pgEnum("job_status", JOB_STATUSES);

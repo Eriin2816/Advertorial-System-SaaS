@@ -42,7 +42,10 @@
       "Bash(echo \"BUILD_EXIT=$?\")",
       "Bash(echo \"EXIT=$?\")",
       "Bash(python3 -)",
-      "Bash(git commit -q -m 'chore: Phase 1 verification, hardening, docs — MVP complete *)"
+      "Bash(git commit -q -m 'chore: Phase 1 verification, hardening, docs — MVP complete *)",
+      "Bash(awk '{print $2}')",
+      "Bash(xargs -r kill)",
+      "Bash(git commit -q -m 'feat\\(phase2\\): schema + services foundation — jobs, Shopify ingestion, competitor research, training items *)"
     ]
   }
 }

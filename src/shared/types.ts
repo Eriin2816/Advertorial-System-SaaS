@@ -124,6 +124,60 @@ export const SENSITIVE_CLAIM_CATEGORIES: ClaimCategory[] = [
   "legal",
 ];
 
+/* ── Phase 2: Module 5 training data ─────────────────────────────────── */
+
+export const TRAINING_ITEM_TYPES = [
+  "hook",
+  "persona",
+  "angle",
+  "cta",
+  "claim",
+  "proof",
+  "objection",
+  "mechanism",
+  "benefit",
+  "demonstration",
+  "offer",
+  "guarantee",
+  "social_proof",
+  "flow_template",
+] as const;
+export type TrainingItemType = (typeof TRAINING_ITEM_TYPES)[number];
+
+export const TRAINING_SOURCES = [
+  "internal_winner",
+  "competitor",
+  "manual",
+  "ai_extracted",
+] as const;
+export type TrainingSource = (typeof TRAINING_SOURCES)[number];
+
+export const TRAINING_STATUSES = [
+  "candidate",
+  "approved",
+  "rejected",
+  "archived",
+] as const;
+export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
+
+export const SNAPSHOT_STATUSES = [
+  "pending",
+  "fetched",
+  "blocked",
+  "failed",
+  "analyzed",
+  "manual",
+] as const;
+export type SnapshotStatus = (typeof SNAPSHOT_STATUSES)[number];
+
+export const JOB_STATUSES = [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
 export const ANALYTICS_EVENTS = [
   "page_view",
   "advertorial_view",

@@ -15,6 +15,13 @@
       "when": 1783632040545,
       "tag": "0001_noisy_karma",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1783662121546,
+      "tag": "0002_third_warlock",
+      "breakpoints": true
     }
   ]
 }

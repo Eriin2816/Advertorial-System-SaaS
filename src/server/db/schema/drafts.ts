@@ -56,6 +56,8 @@ export const advertorialDrafts = pgTable(
     // Last Slack review-request message, so decisions update it in place.
     slackChannel: text("slack_channel"),
     slackMessageTs: text("slack_message_ts"),
+    // Tokenized public preview link (/preview/[token]); generated on demand.
+    shareToken: text("share_token").unique(),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),
