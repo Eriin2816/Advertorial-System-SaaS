@@ -138,9 +138,57 @@ token), competitor analysis + generation with winning examples (ANTHROPIC_API_KE
 - [ ] Preview page for a *specific* version (currently latest)
 - [ ] Worker process deployment guide for true async jobs (drain loop exists)
 
-## Phase 3 (queued)
-Shopify draft pages · Figma MCP · analytics build-out/OpenPanel decision (AGPL —
-separate service only) · experiments/variants · performance dashboards
+## Phase 3 — Publishing, experiments, analytics build-out ✅ (built 2026-07-11)
+
+### P3-M1 Schema
+- [x] experiments + experiment_variants (weights, goal event, winner fields)
+- [x] shopify_pages deployment log (status, per-action log entries, rollback state)
+- [x] experiments:manage permission (admins + strategist); migration 0003
+
+### P3-M2 Analytics build-out (Module 10, Option B)
+- [x] Decision recorded: internal module; OpenPanel (AGPL) = concept reference only
+- [x] Reader funnel (unique sessions: view → 50% scroll → CTA) with drop-off rates
+- [x] Landing page performance per draft (measured score = CTA sessions ÷ views)
+- [x] Brand rollups; variantId accepted on the public ingest endpoint
+
+### P3-M3 Experiments
+- [x] Create A/B from any two draft versions (same brand), weighted split, goal event
+- [x] Tokenized assignment URL /preview/x/<token>: weighted assignment, 90-day
+      sticky cookie, variant render pages with variant-tagged events +
+      once-per-visitor variant_assigned
+- [x] Results table (assigned/views/goal/conversion per variant), start/stop,
+      manual winner declaration with note — created/launched/winner all audited
+
+### P3-M4 Shopify publishing (Module 9)
+- [x] Liquid-safe HTML renderer (all AI text HTML-escaped; {{ and {% neutralized)
+- [x] Pages created UNPUBLISHED via Admin REST; publish is a separate explicit
+      human action that also moves the draft ready_for_shopify → published
+- [x] Unpublish rollback; per-page deployment log; page_published analytics event
+- [x] /shopify UI: ready lane, deployments table with log viewer, publish controls;
+      clean degradation when unconfigured
+
+### P3-M5 Figma integration (Module 8, honest scope)
+- [x] Figma REST adapter (encrypted token or FIGMA_TOKEN); handoff posted as a
+      file comment (summary + package links), draft → sent_to_design, audited
+- [x] Capability note recorded: REST cannot create design content — in-file
+      creation needs a Figma plugin (Phase 4, with Figma MCP write support)
+- [x] Design-queue send control + default file key in Integrations
+
+### P3-M6 Verification (2026-07-11)
+Build/lint/typecheck clean (35 routes). Browser/curl-verified with a labeled test
+draft (two versions): experiment create → launch → weighted assignment (307 +
+da_x cookie) → sticky across repeats → public variant pages (404 bad token) →
+synthetic labeled events → results table (A 50% vs B 25%) → winner declared with
+note → audit trail (created/launched/winner_declared) → analytics funnel (8→3→3)
+and per-draft score table → Shopify/Figma unconfigured degradation. All test
+artifacts (draft, experiment, 22+ events) deleted after verification.
+**Needs real credentials to exercise live:** Shopify page create/publish
+(write_content token), Figma comment push (PAT), generation (ANTHROPIC_API_KEY).
+
+## Phase 3 leftovers (small, tracked)
+- [ ] Draft-detail action to create a Shopify page directly (today: /shopify page)
+- [ ] Experiment links on the Analytics page (cross-navigation)
+- [ ] Winner → auto-promote winning version as new baseline draft (Phase 4 learning loop)
 
 ## Phase 4 (queued)
 Auto publishing + rollback · A/B automation · winner detection · learning loop ·

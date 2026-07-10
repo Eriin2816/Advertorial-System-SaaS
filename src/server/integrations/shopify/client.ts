@@ -88,3 +88,53 @@ export function nextPageInfo(linkHeader: string | null): string | null {
   const match = linkHeader.match(/<[^>]*[?&]page_info=([^&>]+)[^>]*>;\s*rel="next"/);
   return match ? match[1] : null;
 }
+
+/** Mutating Admin REST call (POST/PUT/DELETE) with the same auth + retry rules. */
+export async function shopifyMutate<T>(
+  cfg: ShopifyConfig,
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: Record<string, unknown>,
+): Promise<T> {
+  const url = `https://${cfg.storeDomain}/admin/api/${SHOPIFY_API_VERSION}/${path}`;
+  return withRetry(
+    `shopify.${method}.${path}`,
+    async () => {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "X-Shopify-Access-Token": cfg.accessToken,
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.status === 401 || res.status === 403) {
+        throw new IntegrationError(
+          "Shopify rejected the access token — the app needs write_content scope for pages.",
+          `shopify ${res.status} on ${method} ${path}`,
+        );
+      }
+      if (res.status === 429) {
+        throw new Error(`shopify rate limited on ${path}`);
+      }
+      if (res.status === 422) {
+        const detail = await res.text();
+        throw new IntegrationError(
+          "Shopify rejected the page content.",
+          `shopify 422 on ${method} ${path}: ${detail.slice(0, 300)}`,
+        );
+      }
+      if (!res.ok) {
+        throw new IntegrationError(
+          `Shopify request failed (${res.status}).`,
+          `shopify ${res.status} on ${method} ${path}`,
+        );
+      }
+      if (res.status === 204 || method === "DELETE") return {} as T;
+      return (await res.json()) as T;
+    },
+    { attempts: 3, retryOn: (err) => !(err instanceof IntegrationError) },
+  );
+}

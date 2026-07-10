@@ -96,7 +96,25 @@ restore Supabase point-in-time backup or apply a down migration → verify `/api
 - **Jobs**: ingestion runs through a persistent job table (retries + backoff). For
   schedulers, `POST /api/jobs/run` with `Authorization: Bearer $CRON_SECRET`.
 
-## Notes & known limitations (Phase 1–2)
+## Phase 3 feature notes
+
+- **Experiments** (`/experiments`): A/B any two draft versions. The assignment
+  link (`/preview/x/<token>`) splits traffic by weight with a 90-day sticky
+  cookie; every event carries the variant. Results compare assigned/views/goal
+  conversion; winners are declared manually (recorded + audited).
+- **Analytics** (`/analytics`): internal module (OpenPanel is AGPL — used as a
+  concept reference only). Reader funnel, per-draft landing page performance
+  scores, and brand rollups — all from measured events.
+- **Shopify publishing** (`/shopify`): pages are created **hidden**, published
+  only by a second explicit action (also moves the draft to `published`), and
+  can be unpublished as rollback. Token needs `write_content`. Every step lands
+  in the page's deployment log + audit trail.
+- **Figma** (Integrations → Figma): posts the handoff package as a comment on
+  your file (`file_comments:write`); set a default file key or enter one per
+  send from the Design Queue. In-file content creation requires a Figma plugin
+  (Phase 4).
+
+## Notes & known limitations (Phase 1–3)
 
 - **Generation runs in-request** (≤ ~60s). Queue abstraction lands with Phase 2 workers.
 - **Rate limiting is in-memory** — swap to Redis/Upstash before multi-instance deploys.

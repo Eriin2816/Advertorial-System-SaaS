@@ -1,7 +1,7 @@
 # PROJECT_PLAN.md — DashboardAI Advertorial Platform
 
 > Source of truth for scope and sequencing. Derived from `MASTER_PROMPT.md`.
-> Status: **Phase 1 complete · Phase 2 built & verified** (2026-07-10) — see TASKS.md
+> Status: **Phases 1–3 complete** (P1–P2: 2026-07-10, P3: 2026-07-11) — see TASKS.md
 
 ---
 
@@ -78,12 +78,16 @@ Brand → Node → Generate → Draft saved → Slack review → decision + feed
 - Preview-ready advertorial pages (tokenized public links, analytics-instrumented)
 - Queue-shaped jobs layer (retries/backoff; /api/jobs/run for schedulers)
 
-### Phase 3
+### Phase 3 ✅ (built & verified 2026-07-11)
 
-- Shopify draft page creation
-- Figma MCP integration
-- Analytics: self-hosted OpenPanel integration **or** internal module build-out (license review first)
-- Experiment/variant tracking; landing page performance dashboard; brand/product reports
+- Shopify draft page creation: pages created hidden via Admin REST, explicit human
+  publish gate, unpublish rollback, per-page deployment log (Liquid-safe HTML)
+- Figma integration: handoff pushed as a file comment via REST (content creation
+  needs a plugin — deferred to Phase 4 with Figma MCP write support)
+- Analytics: **internal module chosen** (OpenPanel is AGPL — concept reference
+  only); reader funnel, per-draft landing page performance scores, brand rollups
+- Experiments: A/B on tokenized assignment URLs (weighted + sticky), variant-tagged
+  events, results comparison, manual winner declaration (automation is Phase 4)
 
 ### Phase 4
 

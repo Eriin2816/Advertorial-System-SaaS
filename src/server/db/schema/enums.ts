@@ -9,6 +9,8 @@ import {
   TRAINING_STATUSES,
   SNAPSHOT_STATUSES,
   JOB_STATUSES,
+  EXPERIMENT_STATUSES,
+  SHOPIFY_PAGE_STATUSES,
 } from "@/shared/types";
 
 export const memberRoleEnum = pgEnum("member_role", MEMBER_ROLES);
@@ -60,3 +62,13 @@ export const trainingSourceEnum = pgEnum("training_source", TRAINING_SOURCES);
 export const trainingStatusEnum = pgEnum("training_status", TRAINING_STATUSES);
 export const snapshotStatusEnum = pgEnum("snapshot_status", SNAPSHOT_STATUSES);
 export const jobStatusEnum = pgEnum("job_status", JOB_STATUSES);
+
+/* ── Phase 3 ─────────────────────────────────────────────────────────── */
+export const experimentStatusEnum = pgEnum(
+  "experiment_status",
+  EXPERIMENT_STATUSES,
+);
+export const shopifyPageStatusEnum = pgEnum(
+  "shopify_page_status",
+  SHOPIFY_PAGE_STATUSES,
+);

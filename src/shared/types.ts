@@ -178,6 +178,25 @@ export const JOB_STATUSES = [
 ] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+/* ── Phase 3: experiments & publishing ───────────────────────────────── */
+
+export const EXPERIMENT_STATUSES = [
+  "draft",
+  "running",
+  "stopped",
+  "concluded",
+] as const;
+export type ExperimentStatus = (typeof EXPERIMENT_STATUSES)[number];
+
+export const SHOPIFY_PAGE_STATUSES = [
+  "draft_created",
+  "published",
+  "unpublished",
+  "deleted",
+  "error",
+] as const;
+export type ShopifyPageStatus = (typeof SHOPIFY_PAGE_STATUSES)[number];
+
 export const ANALYTICS_EVENTS = [
   "page_view",
   "advertorial_view",

@@ -11,6 +11,8 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { DesignTransition } from "../drafts/[id]/draft-actions";
+import { FigmaSend } from "./figma-send";
+import { figmaForOrg } from "@/server/integrations/figma/client";
 import type { DraftStatus } from "@/shared/types";
 
 export const metadata = { title: "Design Queue" };
@@ -30,19 +32,20 @@ const LANES: {
   {
     status: "approved_for_design",
     title: "In design prep",
-    description: "Design handoff package being prepared.",
+    description:
+      "Download the handoff package, or post it straight into the Figma file as a comment.",
     nextAction: { to: "sent_to_design", label: "Mark sent to design →" },
   },
   {
     status: "sent_to_design",
     title: "With design",
-    description: "Figma handoff (Phase 2) will automate this stage.",
+    description: "Design in progress in Figma.",
     nextAction: { to: "ready_for_shopify", label: "Design done → Shopify prep" },
   },
   {
     status: "ready_for_shopify",
     title: "Ready for Shopify",
-    description: "Awaiting Shopify publishing workflow (Phase 3).",
+    description: "Publish from the Shopify Publishing section.",
   },
 ];
 
@@ -51,6 +54,7 @@ export default async function DesignQueuePage() {
   const canManage = hasPermission(ctx.role, "design:manage");
   const canPublishPrep = hasPermission(ctx.role, "publishing:manage");
 
+  const figma = await figmaForOrg(ctx.orgId);
   const drafts = await listDrafts(ctx, {
     status: LANES.map((l) => l.status),
   });
@@ -116,6 +120,13 @@ export default async function DesignQueuePage() {
                         >
                           ⬇ Handoff
                         </a>
+                        {lane.status === "approved_for_design" && canManage && (
+                          <FigmaSend
+                            draftId={draft.id}
+                            defaultFileKey={figma?.defaultFileKey ?? ""}
+                            configured={Boolean(figma)}
+                          />
+                        )}
                         <StatusBadge status={draft.status} />
                         {lane.nextAction && canAct && (
                           <DesignTransition

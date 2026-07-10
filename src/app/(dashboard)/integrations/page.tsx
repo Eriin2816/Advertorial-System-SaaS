@@ -78,11 +78,16 @@ export default async function IntegrationsPage() {
       provider: "figma",
       title: "Figma",
       description:
-        "Design handoff automation via Figma MCP (Phase 3). Placeholder — no calls are made yet.",
+        "Posts design handoff packages as comments on your Figma file (token needs file_comments:write). In-file content creation requires a Figma plugin — Phase 4.",
       credentialLabel: "Personal access token",
       credentialPlaceholder: "figd_…",
-      configFields: [],
-      phase: "Phase 3",
+      configFields: [
+        {
+          key: "defaultFileKey",
+          label: "Default file key",
+          placeholder: "from figma.com/design/<key>/…",
+        },
+      ],
     },
   ];
 

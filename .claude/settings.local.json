@@ -49,7 +49,8 @@
       "Bash(curl -s -o /dev/null -w \"public preview \\(no session\\): %{http_code}\\\\n\" http://localhost:3000/preview/d0IjXd64i-M3KDmPPnlBSzYx)",
       "Bash(curl -s -o /dev/null -w \"bogus token: %{http_code}\\\\n\" http://localhost:3000/preview/definitely-not-a-real-token-123)",
       "Bash(curl -s http://localhost:3000/preview/d0IjXd64i-M3KDmPPnlBSzYx)",
-      "Bash(git commit -q -m 'feat\\(phase2\\): prompt v2, research/competitors/Shopify UI, handoff export, tokenized previews — Phase 2 complete *)"
+      "Bash(git commit -q -m 'feat\\(phase2\\): prompt v2, research/competitors/Shopify UI, handoff export, tokenized previews — Phase 2 complete *)",
+      "Bash(git commit -q -m 'feat\\(phase3\\): experiments, analytics build-out, Shopify publishing, Figma handoff — Phase 3 complete *)"
     ]
   }
 }

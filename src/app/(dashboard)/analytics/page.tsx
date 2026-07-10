@@ -1,28 +1,156 @@
+import Link from "next/link";
 import { requireCtx } from "@/server/auth/session";
 import { hasPermission } from "@/server/auth/permissions";
 import {
+  getBrandRollup,
+  getDraftPerformance,
   getEventSummary,
+  getFunnel,
   getOrCreateTrackingKey,
 } from "@/server/services/analytics";
 import { ANALYTICS_EVENTS } from "@/shared/types";
-import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  CardHeader,
+  PageHeader,
+  StatusBadge,
+  Table,
+  TCell,
+  THead,
+  TRow,
+} from "@/components/ui";
 
 export const metadata = { title: "Analytics" };
 
+const STEP_LABELS: Record<string, string> = {
+  advertorial_view: "Viewed page",
+  scroll_50: "Read 50%+",
+  cta_click: "Clicked CTA",
+};
+
 export default async function AnalyticsPage() {
   const ctx = await requireCtx();
-  const summary = await getEventSummary(ctx, 30);
+  const [summary, funnel, draftPerf, brandRollup] = await Promise.all([
+    getEventSummary(ctx, 30),
+    getFunnel(ctx, 30),
+    getDraftPerformance(ctx, 30),
+    getBrandRollup(ctx, 30),
+  ]);
   const isAdmin = hasPermission(ctx.role, "org:manage");
   const trackingKey = isAdmin ? await getOrCreateTrackingKey(ctx) : null;
   const total = summary.reduce((acc, r) => acc + Number(r.n), 0);
   const max = Math.max(1, ...summary.map((r) => Number(r.n)));
+  const funnelMax = Math.max(1, ...funnel.map((f) => f.sessions));
 
   return (
     <div>
       <PageHeader
         title="Analytics"
-        description="Event foundation (Module 10). Funnels, sessions, and experiments build on this schema in Phase 3."
+        description="Internal analytics module (Module 10). Reader funnel, landing page performance, and brand rollups from measured events — scores are never invented."
       />
+
+      {/* Funnel + performance */}
+      <div className="mb-6 grid gap-6 lg:grid-cols-3">
+        <Card>
+          <CardHeader
+            title="Reader funnel"
+            description="Unique sessions, last 30 days."
+          />
+          <div className="space-y-3 px-5 py-4">
+            {funnel.every((f) => f.sessions === 0) ? (
+              <p className="py-4 text-center text-sm text-muted">
+                No reader events yet — share a preview link or run an
+                experiment to start measuring.
+              </p>
+            ) : (
+              funnel.map((f, i) => {
+                const prev = i > 0 ? funnel[i - 1].sessions : null;
+                const rate =
+                  prev && prev > 0
+                    ? Math.round((f.sessions / prev) * 100)
+                    : null;
+                return (
+                  <div key={f.step}>
+                    <div className="mb-1 flex items-center justify-between text-[13px]">
+                      <span className="text-ink-soft">
+                        {STEP_LABELS[f.step] ?? f.step}
+                      </span>
+                      <span className="tabular-nums text-muted">
+                        {f.sessions}
+                        {rate != null && (
+                          <span className="ml-1.5 text-faint">({rate}%)</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-sunken">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${(f.sessions / funnelMax) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Landing page performance"
+            description="Per draft — score = % of viewing sessions that clicked a CTA."
+          />
+          {draftPerf.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-muted">
+              No per-draft reader data yet.
+            </p>
+          ) : (
+            <Table>
+              <THead cols={["Draft", "Views", "Read 50%", "CTA clicks", "Score", "Status"]} />
+              <tbody>
+                {draftPerf.map((d) => (
+                  <TRow key={d.id}>
+                    <TCell>
+                      <Link
+                        href={`/drafts/${d.id}`}
+                        className="text-sm font-medium text-ink hover:text-accent-strong"
+                      >
+                        {d.title.length > 48 ? `${d.title.slice(0, 47)}…` : d.title}
+                      </Link>
+                      <div className="text-xs text-faint">
+                        {d.brandName} → {d.nodeName}
+                      </div>
+                    </TCell>
+                    <TCell className="tabular-nums text-muted">{d.views}</TCell>
+                    <TCell className="tabular-nums text-muted">{d.scroll50}</TCell>
+                    <TCell className="tabular-nums text-muted">{d.ctaClicks}</TCell>
+                    <TCell>
+                      <Badge
+                        tone={d.score >= 10 ? "success" : d.score > 0 ? "cyan" : "neutral"}
+                      >
+                        {d.score}
+                      </Badge>
+                    </TCell>
+                    <TCell>
+                      <StatusBadge status={d.status} />
+                    </TCell>
+                  </TRow>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          {brandRollup.length > 0 && (
+            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3">
+              {brandRollup.map((b) => (
+                <Badge key={b.id} tone="blue">
+                  {b.name}: {b.views} views · {b.ctaClicks} CTA · score {b.score}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

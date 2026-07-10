@@ -21,6 +21,7 @@ export const PERMISSION_KEYS = [
   "drafts:review", // approve / reject / request revision
   "design:manage",
   "publishing:manage",
+  "experiments:manage",
   "integrations:manage",
   "audit:read",
   "analytics:read",
@@ -54,6 +55,7 @@ const MATRIX: Record<Permission, MemberRole[]> = {
   "drafts:review": [...ADMINS, "copy_reviewer"],
   "design:manage": [...ADMINS, "designer"],
   "publishing:manage": [...ADMINS, "developer"],
+  "experiments:manage": [...ADMINS, "strategist"],
   "integrations:manage": ADMINS,
   "audit:read": ADMINS,
   "analytics:read": ALL,
