@@ -13,6 +13,7 @@ import {
   type DraftActionValue,
 } from "@/server/integrations/slack/blocks";
 import { withRetry } from "@/server/lib/retry";
+import { recordInternalEvent } from "@/server/services/analytics";
 import { logger } from "@/server/lib/logger";
 import { NotFoundError, ValidationError } from "@/server/lib/errors";
 import type { KnownBlock } from "@slack/web-api";
@@ -176,6 +177,12 @@ async function applyDecision(args: {
       },
     },
   );
+
+  await recordInternalEvent(args.orgId, "approval_submitted", {
+    draftId: args.draftId,
+    brandId: draft.brandId,
+    productNodeId: draft.productNodeId,
+  });
 
   // Update the Slack message in place (best-effort) so the thread shows the outcome.
   const channel = args.slackChannel ?? draft.slackChannel;
