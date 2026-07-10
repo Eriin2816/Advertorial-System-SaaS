@@ -53,6 +53,9 @@ export const advertorialDrafts = pgTable(
     angle: text("angle").default("").notNull(),
     offer: text("offer").default("").notNull(),
     currentVersion: integer("current_version").default(1).notNull(),
+    // Last Slack review-request message, so decisions update it in place.
+    slackChannel: text("slack_channel"),
+    slackMessageTs: text("slack_message_ts"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),

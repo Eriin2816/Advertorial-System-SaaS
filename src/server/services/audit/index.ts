@@ -36,18 +36,19 @@ export async function audit(
   }
 }
 
-/** For actions performed by Slack users or the system itself. */
+/** For actions performed by Slack users, the system, or a user outside a full ctx. */
 export async function auditExternal(
   orgId: string,
-  actorType: "slack" | "system",
+  actorType: "slack" | "system" | "user",
   actorLabel: string,
   action: string,
-  details: AuditDetails = {},
+  details: AuditDetails & { actorUserId?: string } = {},
 ): Promise<void> {
   try {
     await db.insert(schema.auditLogs).values({
       orgId,
       actorType,
+      actorUserId: details.actorUserId ?? null,
       actorLabel,
       action,
       entityType: details.entityType,
