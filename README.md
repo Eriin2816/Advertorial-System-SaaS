@@ -111,10 +111,30 @@ restore Supabase point-in-time backup or apply a down migration → verify `/api
   in the page's deployment log + audit trail.
 - **Figma** (Integrations → Figma): posts the handoff package as a comment on
   your file (`file_comments:write`); set a default file key or enter one per
-  send from the Design Queue. In-file content creation requires a Figma plugin
-  (Phase 4).
+  send from the Design Queue. In-file content creation requires a Figma plugin.
 
-## Notes & known limitations (Phase 1–3)
+## Phase 4 feature notes
+
+- **Automated winner detection**: each running experiment shows a live
+  significance readout (two-proportion z-test). Arm "auto-conclude" and the
+  system declares the winner at ≥95% confidence once every variant hits the
+  sample minimum — audited as the `winner-detector` system actor. Automation
+  runs through the cron sweep; point a scheduler at
+  `POST /api/jobs/run` with `Authorization: Bearer $CRON_SECRET`.
+- **Learning loop**: concluding an experiment (manually or automatically)
+  promotes the winning headline/hook/CTAs/angle into the Research Library as
+  internal-winner candidates carrying their *measured* conversion. Approve them
+  to feed future generations — the human review gate stays.
+- **Apply winner**: one click updates the deployed Shopify page to the winning
+  version (requires an existing page; logged in the deployment log).
+- **Ad performance (Module 4D)**: import Meta/Google CSV exports (or manual
+  rows) on Analytics — CPA/ROAS/CTR computed per brand from imported figures
+  only. Direct API sync is credential-gated and lands in the same table.
+- **Agentic competitor monitoring**: tracked competitor pages are re-captured
+  daily (cron sweep) or on demand, diffed against the previous snapshot
+  (word-shingle similarity), and flagged + audited when content shifts ≥15%.
+
+## Notes & known limitations (Phase 1–4)
 
 - **Generation runs in-request** (≤ ~60s). Queue abstraction lands with Phase 2 workers.
 - **Rate limiting is in-memory** — swap to Redis/Upstash before multi-instance deploys.

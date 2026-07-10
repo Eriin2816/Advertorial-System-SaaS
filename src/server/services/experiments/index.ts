@@ -4,7 +4,8 @@ import {
   requirePermission,
   type AuthCtx,
 } from "@/server/auth/permissions";
-import { audit } from "@/server/services/audit";
+import { audit, auditExternal } from "@/server/services/audit";
+import { twoProportionTest } from "@/server/lib/stats";
 import { randomToken } from "@/server/lib/crypto";
 import { NotFoundError, ValidationError } from "@/server/lib/errors";
 import { ANALYTICS_EVENTS } from "@/shared/types";
@@ -237,32 +238,99 @@ export async function declareWinner(
     entityId: experimentId,
     metadata: { variant: variant.variant.label, note: note.slice(0, 300) },
   });
+
+  // Learning loop (Module 11): manual declarations feed the library too.
+  const { results } = await loadResults(ctx.orgId, experimentId);
+  const winnerResult = results.find((r) => r.variantId === variantId);
+  if (winnerResult) {
+    const { promoteWinnerToLibrary } = await import("@/server/services/training");
+    await promoteWinnerToLibrary(ctx.orgId, experimentId, winnerResult, ctx.email);
+  }
 }
 
-/** Per-variant results: assigned sessions, views, goal-event sessions. */
-export async function getExperimentResults(ctx: AuthCtx, experimentId: string) {
-  const { experiment, brandName, variants } = await getExperiment(ctx, experimentId);
-  const variantIds = variants.map((v) => v.variant.id);
-  if (variantIds.length === 0) {
-    return { experiment, brandName, variants, results: [] };
-  }
+export interface VariantResult {
+  variantId: string;
+  label: string;
+  draftTitle: string;
+  version: number;
+  versionId: string;
+  draftId: string;
+  weight: number;
+  assigned: number;
+  views: number;
+  goal: number;
+  conversion: number;
+}
 
-  const rows = await db
+export interface SignificanceSummary {
+  leader: VariantResult;
+  runnerUp: VariantResult;
+  confidence: number | null; // % that leader truly beats runner-up
+  sampleOk: boolean;
+  minSampleSize: number;
+  decisionReady: boolean; // sampleOk && confidence ≥ 95
+  note: string;
+}
+
+/** Ctx-free core: variants + measured results (used by UI and system jobs). */
+async function loadResults(orgId: string, experimentId: string) {
+  const expRows = await db
     .select({
-      variantId: schema.analyticsEvents.variantId,
-      eventName: schema.analyticsEvents.eventName,
-      sessions: countDistinct(schema.analyticsEvents.sessionId),
+      experiment: schema.experiments,
+      brandName: schema.brands.name,
     })
-    .from(schema.analyticsEvents)
+    .from(schema.experiments)
+    .innerJoin(schema.brands, eq(schema.brands.id, schema.experiments.brandId))
     .where(
       and(
-        eq(schema.analyticsEvents.orgId, ctx.orgId),
-        inArray(schema.analyticsEvents.variantId, variantIds),
+        eq(schema.experiments.id, experimentId),
+        eq(schema.experiments.orgId, orgId),
       ),
     )
-    .groupBy(schema.analyticsEvents.variantId, schema.analyticsEvents.eventName);
+    .limit(1);
+  if (!expRows[0]) throw new NotFoundError("Experiment not found.");
+  const { experiment, brandName } = expRows[0];
 
-  const results = variants.map((v) => {
+  const variants = await db
+    .select({
+      variant: schema.experimentVariants,
+      draftTitle: schema.advertorialDrafts.title,
+      version: schema.draftVersions.version,
+    })
+    .from(schema.experimentVariants)
+    .innerJoin(
+      schema.advertorialDrafts,
+      eq(schema.advertorialDrafts.id, schema.experimentVariants.draftId),
+    )
+    .innerJoin(
+      schema.draftVersions,
+      eq(schema.draftVersions.id, schema.experimentVariants.versionId),
+    )
+    .where(eq(schema.experimentVariants.experimentId, experimentId))
+    .orderBy(asc(schema.experimentVariants.label));
+
+  const variantIds = variants.map((v) => v.variant.id);
+  const rows = variantIds.length
+    ? await db
+        .select({
+          variantId: schema.analyticsEvents.variantId,
+          eventName: schema.analyticsEvents.eventName,
+          sessions: countDistinct(schema.analyticsEvents.sessionId),
+        })
+        .from(schema.analyticsEvents)
+        .where(
+          and(
+            eq(schema.analyticsEvents.orgId, orgId),
+            inArray(schema.analyticsEvents.variantId, variantIds),
+          ),
+        )
+        .groupBy(
+          schema.analyticsEvents.variantId,
+          schema.analyticsEvents.eventName,
+        )
+    : [];
+
+  const results: VariantResult[] = variants.map((v) => {
     const mine = rows.filter((r) => r.variantId === v.variant.id);
     const get = (ev: string) =>
       Number(mine.find((r) => r.eventName === ev)?.sessions ?? 0);
@@ -273,6 +341,8 @@ export async function getExperimentResults(ctx: AuthCtx, experimentId: string) {
       label: v.variant.label,
       draftTitle: v.draftTitle,
       version: v.version,
+      versionId: v.variant.versionId,
+      draftId: v.variant.draftId,
       weight: v.variant.weight,
       assigned,
       views: get("advertorial_view"),
@@ -282,6 +352,136 @@ export async function getExperimentResults(ctx: AuthCtx, experimentId: string) {
   });
 
   return { experiment, brandName, variants, results };
+}
+
+/** Significance of the current leader vs runner-up (Phase 4 detection). */
+export function computeSignificance(
+  results: VariantResult[],
+  minSampleSize: number,
+): SignificanceSummary | null {
+  if (results.length < 2) return null;
+  const sorted = [...results].sort((a, b) => b.conversion - a.conversion);
+  const [leader, runnerUp] = sorted;
+  const test = twoProportionTest(
+    leader.goal,
+    leader.assigned,
+    runnerUp.goal,
+    runnerUp.assigned,
+  );
+  const sampleOk = results.every((r) => r.assigned >= minSampleSize);
+  const confidence = test?.confidence ?? null;
+  const decisionReady = sampleOk && confidence != null && confidence >= 95;
+
+  const parts: string[] = [];
+  if (confidence == null) {
+    parts.push("Not enough signal for a significance test yet.");
+  } else {
+    parts.push(
+      `${leader.label} leads ${runnerUp.label} — ${leader.conversion}% vs ${runnerUp.conversion}% (${confidence}% confidence${confidence >= 95 ? "" : ", needs ≥95%"}).`,
+    );
+  }
+  parts.push(
+    sampleOk
+      ? `Sample size OK (every variant ≥ ${minSampleSize} assigned).`
+      : `Waiting on samples: ${results.map((r) => `${r.label}=${r.assigned}`).join(", ")} of ≥ ${minSampleSize} each.`,
+  );
+  return {
+    leader,
+    runnerUp,
+    confidence,
+    sampleOk,
+    minSampleSize,
+    decisionReady,
+    note: parts.join(" "),
+  };
+}
+
+/** Per-variant results + significance (dashboard path). */
+export async function getExperimentResults(ctx: AuthCtx, experimentId: string) {
+  requirePermission(ctx, "analytics:read");
+  const data = await loadResults(ctx.orgId, experimentId);
+  const significance = computeSignificance(
+    data.results,
+    data.experiment.minSampleSize,
+  );
+  return { ...data, significance };
+}
+
+/** Toggle automated winner detection (Phase 4). */
+export async function updateExperimentSettings(
+  ctx: AuthCtx,
+  experimentId: string,
+  input: { autoConclude: boolean; minSampleSize: number },
+) {
+  requirePermission(ctx, "experiments:manage");
+  await getExperiment(ctx, experimentId);
+  if (input.minSampleSize < 10 || input.minSampleSize > 100_000) {
+    throw new ValidationError("Minimum sample size must be between 10 and 100000.");
+  }
+  await db
+    .update(schema.experiments)
+    .set({
+      autoConclude: input.autoConclude,
+      minSampleSize: Math.round(input.minSampleSize),
+    })
+    .where(eq(schema.experiments.id, experimentId));
+  await audit(ctx, "experiment.settings_changed", {
+    entityType: "experiment",
+    entityId: experimentId,
+    metadata: input,
+  });
+}
+
+/**
+ * System evaluation (job handler path): persists the evaluation and — only
+ * when auto-conclude is enabled, samples are met, and confidence ≥ 95% —
+ * declares the winner as the system actor and feeds the learning loop.
+ */
+export async function evaluateExperiment(orgId: string, experimentId: string) {
+  const { experiment, results } = await loadResults(orgId, experimentId);
+  if (experiment.status !== "running") {
+    return { evaluated: false, reason: `experiment is ${experiment.status}` };
+  }
+  const significance = computeSignificance(results, experiment.minSampleSize);
+  const note = significance?.note ?? "Not enough variants to evaluate.";
+
+  await db
+    .update(schema.experiments)
+    .set({ evaluatedAt: new Date(), evaluationNote: note })
+    .where(eq(schema.experiments.id, experimentId));
+
+  if (!(experiment.autoConclude && significance?.decisionReady)) {
+    return { evaluated: true, concluded: false, note };
+  }
+
+  const winner = significance.leader;
+  await db
+    .update(schema.experiments)
+    .set({
+      status: "concluded",
+      winnerVariantId: winner.variantId,
+      winnerDeclaredBy: null, // system decision — no user id
+      winnerDeclaredAt: new Date(),
+      winnerNote: `Auto-declared: ${note}`,
+      stoppedAt: new Date(),
+    })
+    .where(eq(schema.experiments.id, experimentId));
+
+  await auditExternal(orgId, "system", "winner-detector", "experiment.winner_declared_auto", {
+    entityType: "experiment",
+    entityId: experimentId,
+    metadata: {
+      variant: winner.label,
+      confidence: significance.confidence,
+      conversion: winner.conversion,
+    },
+  });
+
+  // Learning loop (Module 11): winning copy → research library candidates.
+  const { promoteWinnerToLibrary } = await import("@/server/services/training");
+  await promoteWinnerToLibrary(orgId, experimentId, winner, "system");
+
+  return { evaluated: true, concluded: true, winner: winner.label, note };
 }
 
 /* ── Public assignment path (no ctx — capability token) ─────────────── */
@@ -356,4 +556,33 @@ export async function getVariantForRender(token: string, label: string) {
     productNodeId: rows[0].draftNodeId,
     trackingKey: typeof trackingKey === "string" ? trackingKey : null,
   };
+}
+
+/** Job handler: evaluate one experiment (enqueued by the cron sweep or UI). */
+export const experimentEvaluateHandler = async (
+  payload: Record<string, unknown>,
+  jobCtx: { orgId: string; jobId: string },
+) => {
+  const experimentId = String(payload.experimentId ?? "");
+  if (!experimentId) throw new Error("experiment_evaluate requires experimentId");
+  return evaluateExperiment(jobCtx.orgId, experimentId);
+};
+
+/** Running auto-conclude experiments not evaluated in the last N minutes. */
+export async function findExperimentsDueForEvaluation(staleMinutes = 10) {
+  const cutoff = new Date(Date.now() - staleMinutes * 60_000);
+  const rows = await db
+    .select({
+      id: schema.experiments.id,
+      orgId: schema.experiments.orgId,
+      evaluatedAt: schema.experiments.evaluatedAt,
+    })
+    .from(schema.experiments)
+    .where(
+      and(
+        eq(schema.experiments.status, "running"),
+        eq(schema.experiments.autoConclude, true),
+      ),
+    );
+  return rows.filter((r) => !r.evaluatedAt || r.evaluatedAt < cutoff);
 }

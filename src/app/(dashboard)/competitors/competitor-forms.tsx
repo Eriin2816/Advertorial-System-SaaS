@@ -5,6 +5,7 @@ import {
   analyzeAction,
   capturePageAction,
   importAnalysisAction,
+  monitorNowAction,
   pasteTextAction,
   type FormState,
 } from "./actions";
@@ -152,6 +153,35 @@ export function ImportAnalysisButton({ snapshotId }: { snapshotId: string }) {
       <input type="hidden" name="snapshotId" value={snapshotId} />
       <Button variant="secondary" size="sm" type="submit" disabled={pending}>
         {pending ? <Spinner /> : "Import to Research Library"}
+      </Button>
+    </form>
+  );
+}
+
+export function MonitorNowButton({
+  brandId,
+  brandName,
+}: {
+  brandId: string;
+  brandName: string;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    monitorNowAction,
+    undefined,
+  );
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      {state?.error && (
+        <span className="max-w-xs text-right text-xs text-danger">{state.error}</span>
+      )}
+      {state?.success && (
+        <span className="max-w-xs text-right text-xs text-success">
+          {state.success}
+        </span>
+      )}
+      <input type="hidden" name="brandId" value={brandId} />
+      <Button size="sm" variant="secondary" type="submit" disabled={pending}>
+        {pending ? <Spinner /> : `Monitor ${brandName} now`}
       </Button>
     </form>
   );

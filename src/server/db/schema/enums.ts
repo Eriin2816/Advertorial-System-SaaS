@@ -11,6 +11,7 @@ import {
   JOB_STATUSES,
   EXPERIMENT_STATUSES,
   SHOPIFY_PAGE_STATUSES,
+  AD_SOURCES,
 } from "@/shared/types";
 
 export const memberRoleEnum = pgEnum("member_role", MEMBER_ROLES);
@@ -72,3 +73,6 @@ export const shopifyPageStatusEnum = pgEnum(
   "shopify_page_status",
   SHOPIFY_PAGE_STATUSES,
 );
+
+/* ── Phase 4 ─────────────────────────────────────────────────────────── */
+export const adSourceEnum = pgEnum("ad_source", AD_SOURCES);

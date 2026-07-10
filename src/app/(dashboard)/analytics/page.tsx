@@ -8,7 +8,10 @@ import {
   getFunnel,
   getOrCreateTrackingKey,
 } from "@/server/services/analytics";
+import { summarizeAdPerformance } from "@/server/services/adMetrics";
+import { listBrands } from "@/server/services/brands";
 import { ANALYTICS_EVENTS } from "@/shared/types";
+import { AdImportForm } from "./ad-import-form";
 import {
   Badge,
   Card,
@@ -31,12 +34,16 @@ const STEP_LABELS: Record<string, string> = {
 
 export default async function AnalyticsPage() {
   const ctx = await requireCtx();
-  const [summary, funnel, draftPerf, brandRollup] = await Promise.all([
-    getEventSummary(ctx, 30),
-    getFunnel(ctx, 30),
-    getDraftPerformance(ctx, 30),
-    getBrandRollup(ctx, 30),
-  ]);
+  const [summary, funnel, draftPerf, brandRollup, adSummary, brands] =
+    await Promise.all([
+      getEventSummary(ctx, 30),
+      getFunnel(ctx, 30),
+      getDraftPerformance(ctx, 30),
+      getBrandRollup(ctx, 30),
+      summarizeAdPerformance(ctx, 90),
+      listBrands(ctx),
+    ]);
+  const canImportAds = hasPermission(ctx.role, "nodes:write");
   const isAdmin = hasPermission(ctx.role, "org:manage");
   const trackingKey = isAdmin ? await getOrCreateTrackingKey(ctx) : null;
   const total = summary.reduce((acc, r) => acc + Number(r.n), 0);
@@ -49,6 +56,52 @@ export default async function AnalyticsPage() {
         title="Analytics"
         description="Internal analytics module (Module 10). Reader funnel, landing page performance, and brand rollups from measured events — scores are never invented."
       />
+
+      {/* Ad performance (Module 4D) */}
+      <div className="mb-6">
+        <Card>
+          <CardHeader
+            title="Ad performance — last 90 days"
+            description="Imported spend/results by source (Module 4D). CPA and ROAS are computed from imported figures only; Meta/Google API sync lands when credentials are connected."
+          />
+          {adSummary.length === 0 ? (
+            <p className="px-5 py-6 text-center text-sm text-muted">
+              No ad data imported yet{canImportAds ? " — paste a CSV export below" : ""}.
+            </p>
+          ) : (
+            <Table>
+              <THead cols={["Brand", "Spend", "Impressions", "Clicks", "CTR", "Conversions", "CPA", "ROAS"]} />
+              <tbody>
+                {adSummary.map((a) => (
+                  <TRow key={a.brandId}>
+                    <TCell className="font-medium text-ink">{a.brandName}</TCell>
+                    <TCell className="tabular-nums text-muted">${a.spend.toLocaleString()}</TCell>
+                    <TCell className="tabular-nums text-muted">{a.impressions.toLocaleString()}</TCell>
+                    <TCell className="tabular-nums text-muted">{a.clicks.toLocaleString()}</TCell>
+                    <TCell className="tabular-nums text-muted">{a.ctr != null ? `${a.ctr}%` : "—"}</TCell>
+                    <TCell className="tabular-nums text-muted">{a.conversions.toLocaleString()}</TCell>
+                    <TCell>
+                      <Badge tone="blue">{a.cpa != null ? `$${a.cpa}` : "—"}</Badge>
+                    </TCell>
+                    <TCell>
+                      <Badge tone={a.roas != null && a.roas >= 1 ? "success" : "neutral"}>
+                        {a.roas != null ? `${a.roas}×` : "—"}
+                      </Badge>
+                    </TCell>
+                  </TRow>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          {canImportAds && brands.length > 0 && (
+            <div className="border-t border-line">
+              <AdImportForm
+                brandOptions={brands.map((b) => ({ id: b.id, name: b.name }))}
+              />
+            </div>
+          )}
+        </Card>
+      </div>
 
       {/* Funnel + performance */}
       <div className="mb-6 grid gap-6 lg:grid-cols-3">

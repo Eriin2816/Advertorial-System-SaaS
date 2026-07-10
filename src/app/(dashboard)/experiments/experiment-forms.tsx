@@ -2,10 +2,13 @@
 
 import { useActionState, useState } from "react";
 import {
+  applyWinnerAction,
   createExperimentAction,
   declareWinnerAction,
+  evaluateNowAction,
   startExperimentAction,
   stopExperimentAction,
+  updateSettingsAction,
   type FormState,
 } from "./actions";
 import {
@@ -74,7 +77,7 @@ export function CreateExperimentForm({ drafts }: { drafts: DraftOption[] }) {
     <Card>
       <CardHeader
         title="New A/B experiment"
-        description="Compare two draft versions on a shared assignment link. Winners are declared manually (automation is Phase 4)."
+        description="Compare two draft versions on a shared assignment link. Declare winners manually, or arm auto-detection on the experiment page."
       />
       <form action={formAction} className="space-y-4 px-5 py-5">
         {state?.error && <Alert>{state.error}</Alert>}
@@ -188,6 +191,86 @@ export function DeclareWinnerForm({
           {pending ? <Spinner /> : "Declare winner"}
         </Button>
       </div>
+    </form>
+  );
+}
+
+export function DetectionSettings({
+  experimentId,
+  autoConclude,
+  minSampleSize,
+}: {
+  experimentId: string;
+  autoConclude: boolean;
+  minSampleSize: number;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    updateSettingsAction,
+    undefined,
+  );
+  const [evalState, evalAction, evalPending] = useActionState<FormState, FormData>(
+    evaluateNowAction,
+    undefined,
+  );
+
+  return (
+    <div className="space-y-3 px-5 py-4">
+      {(state?.error ?? evalState?.error) && (
+        <Alert>{state?.error ?? evalState?.error}</Alert>
+      )}
+      {(state?.success ?? evalState?.success) && (
+        <Alert tone="success">{state?.success ?? evalState?.success}</Alert>
+      )}
+      <form action={formAction} className="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="experimentId" value={experimentId} />
+        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
+          <input
+            type="checkbox"
+            name="autoConclude"
+            defaultChecked={autoConclude}
+            className="h-4 w-4 rounded border-line-strong accent-[#0891b2]"
+          />
+          Auto-declare winner at ≥95% confidence
+        </label>
+        <Field label="Min sample / variant">
+          <Input
+            name="minSampleSize"
+            type="number"
+            min={10}
+            max={100000}
+            defaultValue={minSampleSize}
+            className="!h-8 w-28 text-[13px]"
+          />
+        </Field>
+        <Button size="sm" variant="secondary" type="submit" disabled={pending}>
+          {pending ? <Spinner /> : "Save detection settings"}
+        </Button>
+      </form>
+      <form action={evalAction}>
+        <input type="hidden" name="experimentId" value={experimentId} />
+        <Button size="sm" variant="ghost" type="submit" disabled={evalPending}>
+          {evalPending ? <Spinner /> : "Evaluate now"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+export function ApplyWinnerButton({ experimentId }: { experimentId: string }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    applyWinnerAction,
+    undefined,
+  );
+  return (
+    <form action={formAction} className="flex flex-col items-start gap-1.5">
+      {state?.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state?.success && (
+        <span className="text-xs text-success">{state.success}</span>
+      )}
+      <input type="hidden" name="experimentId" value={experimentId} />
+      <Button size="sm" variant="secondary" type="submit" disabled={pending}>
+        {pending ? <Spinner /> : "Apply winner to Shopify page"}
+      </Button>
     </form>
   );
 }

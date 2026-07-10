@@ -50,7 +50,20 @@
       "Bash(curl -s -o /dev/null -w \"bogus token: %{http_code}\\\\n\" http://localhost:3000/preview/definitely-not-a-real-token-123)",
       "Bash(curl -s http://localhost:3000/preview/d0IjXd64i-M3KDmPPnlBSzYx)",
       "Bash(git commit -q -m 'feat\\(phase2\\): prompt v2, research/competitors/Shopify UI, handoff export, tokenized previews — Phase 2 complete *)",
-      "Bash(git commit -q -m 'feat\\(phase3\\): experiments, analytics build-out, Shopify publishing, Figma handoff — Phase 3 complete *)"
+      "Bash(git commit -q -m 'feat\\(phase3\\): experiments, analytics build-out, Shopify publishing, Figma handoff — Phase 3 complete *)",
+      "Bash(curl -s -b /tmp/p4jar -X POST http://localhost:3000/api/jobs/run)",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s -b /tmp/p4jar http://localhost:3000/experiments/d2ad316a-6126-4011-a3e2-e00ad602370e -o /tmp/exp.html -w \"detail page: %{http_code}\\\\n\")",
+      "Read(//tmp/**)",
+      "Bash(curl -s -b /tmp/p4jar \"http://localhost:3000/research\" -o /tmp/research.html)",
+      "Bash(grep -oE \"internal winner|\\\\[TEST-P4\\\\] Winner Headline Alpha|Get started now|Measured in experiment [a-f0-9]{8}[^\\\\\"<]{0,80}\" /tmp/research.html)",
+      "Bash(curl -s -b /tmp/p4jar http://localhost:3000/audit-logs)",
+      "Bash(curl -s -b /tmp/p4jar http://localhost:3000/analytics)",
+      "Bash(grep -oE \"Imported 2 row|\\\\\\\\\\\\$3,000|\\\\\\\\\\\\$25|6\\\\.0?×|3\\\\.66%|200\")",
+      "Bash(curl -s -b /tmp/p4jar http://localhost:3000/competitors)",
+      "Bash(curl -s -b /tmp/p4jar http://localhost:3000/competitors -o /tmp/comp.html)",
+      "Bash(grep -oE \"Monitored [0-9]+ tracked page\\\\\\(s\\\\\\)[^<\\\\\"]*|[0-9]+% similar|No meaningful change[^<\\\\\"]{0,30}\")",
+      "Bash(git commit -q -m 'feat\\(phase4\\): winner detection, learning loop, ad metrics, agentic monitoring — Phase 4 complete *)"
     ]
   }
 }

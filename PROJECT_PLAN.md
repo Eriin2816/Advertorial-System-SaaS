@@ -1,7 +1,8 @@
 # PROJECT_PLAN.md — DashboardAI Advertorial Platform
 
 > Source of truth for scope and sequencing. Derived from `MASTER_PROMPT.md`.
-> Status: **Phases 1–3 complete** (P1–P2: 2026-07-10, P3: 2026-07-11) — see TASKS.md
+> Status: **All 4 phases complete** (P1–P2: 2026-07-10, P3–P4: 2026-07-11) — see
+> TASKS.md. Remaining items are credential-gated (external API access required).
 
 ---
 
@@ -89,12 +90,22 @@ Brand → Node → Generate → Draft saved → Slack review → decision + feed
 - Experiments: A/B on tokenized assignment URLs (weighted + sticky), variant-tagged
   events, results comparison, manual winner declaration (automation is Phase 4)
 
-### Phase 4
+### Phase 4 ✅ (built & verified 2026-07-11)
 
-- Automated Shopify publishing with rollback
-- A/B testing automation + winning-variant detection
-- Learning loop feeding performance data back into generation
-- Multi-brand scaling; Meta/Google ad data; Foreplay API; agentic competitor monitoring
+- Winner detection automated: significance testing (two-proportion z-test) with
+  opt-in auto-conclude at ≥95% confidence + sample minimums, run autonomously by
+  the cron sweep; manual declaration always available
+- Learning loop: concluded experiments promote winning copy into the Research
+  Library as internal-winner candidates carrying measured conversion; approved
+  items feed generation (prompt v2) — publish/apply actions stay human-gated
+- "Apply winner" updates the deployed Shopify page to the winning version, on top
+  of the existing hidden-create → explicit-publish → rollback pipeline
+- Ad performance data (Module 4D): manual/CSV import tagged meta/google/manual
+  with CPA/ROAS/CTR rollups; **API sync for Meta/Google/Foreplay is
+  credential-gated** and plugs into the same table when access exists
+- Agentic competitor monitoring: autonomous daily re-capture + similarity diffing
+  with change flags and audit; on-demand per-brand runs
+- Multi-brand scaling: brand filters + brand-scoped rollups across the dashboard
 
 ## 5. Milestones for Phase 1 (build order)
 

@@ -188,6 +188,11 @@ export const EXPERIMENT_STATUSES = [
 ] as const;
 export type ExperimentStatus = (typeof EXPERIMENT_STATUSES)[number];
 
+/* ── Phase 4: ad performance data (Module 4D) ────────────────────────── */
+
+export const AD_SOURCES = ["meta", "google", "manual"] as const;
+export type AdSource = (typeof AD_SOURCES)[number];
+
 export const SHOPIFY_PAGE_STATUSES = [
   "draft_created",
   "published",

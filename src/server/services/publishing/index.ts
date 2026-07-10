@@ -205,3 +205,115 @@ export async function unpublishPage(ctx: AuthCtx, pageRecordId: string) {
     metadata: { shopifyPageId: record.shopifyPageId, reason: "manual rollback" },
   });
 }
+
+/* ── Phase 4: apply an experiment winner to its Shopify page ─────────── */
+
+/**
+ * Updates the deployed page's HTML to the winning version's content.
+ * Human-gated: only runs on an explicit action against a concluded
+ * experiment, and only where a page already exists for the winning draft
+ * (creation and publishing keep their own explicit gates).
+ */
+export async function applyWinnerToPage(ctx: AuthCtx, experimentId: string) {
+  requirePermission(ctx, "publishing:manage");
+
+  const experiments = await db
+    .select()
+    .from(schema.experiments)
+    .where(
+      and(
+        eq(schema.experiments.id, experimentId),
+        eq(schema.experiments.orgId, ctx.orgId),
+      ),
+    )
+    .limit(1);
+  const experiment = experiments[0];
+  if (!experiment) throw new NotFoundError("Experiment not found.");
+  if (experiment.status !== "concluded" || !experiment.winnerVariantId) {
+    throw new ValidationError("Conclude the experiment (with a winner) first.");
+  }
+
+  const variants = await db
+    .select()
+    .from(schema.experimentVariants)
+    .where(eq(schema.experimentVariants.id, experiment.winnerVariantId))
+    .limit(1);
+  const winner = variants[0];
+  if (!winner) throw new NotFoundError("Winning variant not found.");
+
+  const pages = await db
+    .select()
+    .from(schema.shopifyPages)
+    .where(
+      and(
+        eq(schema.shopifyPages.orgId, ctx.orgId),
+        eq(schema.shopifyPages.draftId, winner.draftId),
+      ),
+    )
+    .orderBy(desc(schema.shopifyPages.createdAt))
+    .limit(1);
+  const record = pages[0];
+  if (!record || !record.shopifyPageId) {
+    throw new ValidationError(
+      "No Shopify page exists for the winning draft — create one from Shopify Publishing first.",
+    );
+  }
+  if (record.versionId === winner.versionId) {
+    return { updated: false, reason: "Page already serves the winning version." };
+  }
+
+  const versionRows = await db
+    .select({
+      content: schema.draftVersions.content,
+      version: schema.draftVersions.version,
+    })
+    .from(schema.draftVersions)
+    .where(eq(schema.draftVersions.id, winner.versionId))
+    .limit(1);
+  const version = versionRows[0];
+  if (!version) throw new NotFoundError("Winning version not found.");
+
+  const brandRows = await db
+    .select({ name: schema.brands.name })
+    .from(schema.brands)
+    .where(eq(schema.brands.id, record.brandId))
+    .limit(1);
+
+  const cfg = await shopifyForOrg(ctx.orgId);
+  if (!cfg) throw new IntegrationError("Shopify isn't configured.");
+
+  const html = renderPageHtml({
+    content: version.content,
+    brandName: brandRows[0]?.name ?? "Brand",
+  });
+  await shopifyMutate(cfg, "PUT", `pages/${record.shopifyPageId}.json`, {
+    page: { id: Number(record.shopifyPageId), body_html: html },
+  });
+
+  await db
+    .update(schema.shopifyPages)
+    .set({
+      versionId: winner.versionId,
+      log: [
+        ...record.log,
+        logEntry(
+          ctx.email,
+          "winner_applied",
+          `Experiment ${experimentId.slice(0, 8)} → v${version.version} (variant ${winner.label})`,
+        ),
+      ],
+    })
+    .where(eq(schema.shopifyPages.id, record.id));
+
+  await audit(ctx, "shopify.winner_applied", {
+    entityType: "shopify_page",
+    entityId: record.id,
+    metadata: {
+      experimentId,
+      variant: winner.label,
+      version: version.version,
+    },
+  });
+
+  return { updated: true, version: version.version, variant: winner.label };
+}

@@ -119,3 +119,76 @@ export async function declareWinnerAction(
     return { error: toUserMessage(err) };
   }
 }
+
+export async function updateSettingsAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`mutation:${ctx.userId}`, RATE_LIMITS.mutation);
+    const id = String(formData.get("experimentId") ?? "");
+    const autoConclude = formData.get("autoConclude") === "on";
+    const minSampleSize = Number(formData.get("minSampleSize") ?? 100);
+    const { updateExperimentSettings } = await import(
+      "@/server/services/experiments"
+    );
+    await updateExperimentSettings(ctx, id, { autoConclude, minSampleSize });
+    revalidatePath(`/experiments/${id}`);
+    return {
+      success: autoConclude
+        ? "Automated winner detection is ON — the system concludes at ≥95% confidence once samples are met."
+        : "Automated winner detection is off.",
+    };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}
+
+export async function evaluateNowAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`mutation:${ctx.userId}`, RATE_LIMITS.mutation);
+    const id = String(formData.get("experimentId") ?? "");
+    const { getExperiment, evaluateExperiment } = await import(
+      "@/server/services/experiments"
+    );
+    await getExperiment(ctx, id); // org scope + permission check
+    const result = await evaluateExperiment(ctx.orgId, id);
+    revalidatePath(`/experiments/${id}`);
+    revalidatePath("/experiments");
+    if (!result.evaluated) return { error: `Not evaluated — ${result.reason}.` };
+    return {
+      success: result.concluded
+        ? `Auto-concluded: variant ${result.winner} declared the winner.`
+        : `Evaluated. ${result.note}`,
+    };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}
+
+export async function applyWinnerAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`mutation:${ctx.userId}`, RATE_LIMITS.mutation);
+    const id = String(formData.get("experimentId") ?? "");
+    const { applyWinnerToPage } = await import("@/server/services/publishing");
+    const result = await applyWinnerToPage(ctx, id);
+    revalidatePath(`/experiments/${id}`);
+    revalidatePath("/shopify");
+    return {
+      success: result.updated
+        ? `Shopify page updated to winning variant ${result.variant} (v${result.version}).`
+        : `No change — ${result.reason}`,
+    };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}

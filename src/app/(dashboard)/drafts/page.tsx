@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireCtx } from "@/server/auth/session";
 import { listDrafts } from "@/server/services/drafts";
+import { listBrands } from "@/server/services/brands";
 import { DRAFT_STATUSES, type DraftStatus } from "@/shared/types";
 import {
   Badge,
@@ -20,15 +21,27 @@ export const metadata = { title: "Drafts" };
 export default async function DraftsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; brand?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, brand } = await searchParams;
   const ctx = await requireCtx();
   const statusFilter =
     status && DRAFT_STATUSES.includes(status as DraftStatus)
       ? (status as DraftStatus)
       : undefined;
-  const drafts = await listDrafts(ctx, { status: statusFilter });
+  const brands = await listBrands(ctx);
+  const brandFilter = brands.find((b) => b.id === brand)?.id;
+  const drafts = await listDrafts(ctx, {
+    status: statusFilter,
+    brandId: brandFilter,
+  });
+  const filterHref = (s?: string, b?: string) => {
+    const params = new URLSearchParams();
+    if (s) params.set("status", s);
+    if (b) params.set("brand", b);
+    const q = params.toString();
+    return q ? `/drafts?${q}` : "/drafts";
+  };
 
   return (
     <div>
@@ -45,22 +58,43 @@ export default async function DraftsPage({
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        <Link href="/drafts">
-          <Badge tone={!statusFilter ? "blue" : "neutral"} className="cursor-pointer">
-            all
-          </Badge>
-        </Link>
-        {DRAFT_STATUSES.map((s) => (
-          <Link key={s} href={`/drafts?status=${s}`}>
-            <Badge
-              tone={statusFilter === s ? "blue" : "neutral"}
-              className="cursor-pointer"
-            >
-              {s.replaceAll("_", " ")}
+      <div className="mb-4 space-y-2">
+        <div className="flex flex-wrap gap-1.5">
+          <Link href={filterHref(undefined, brandFilter)}>
+            <Badge tone={!statusFilter ? "blue" : "neutral"} className="cursor-pointer">
+              all
             </Badge>
           </Link>
-        ))}
+          {DRAFT_STATUSES.map((s) => (
+            <Link key={s} href={filterHref(s, brandFilter)}>
+              <Badge
+                tone={statusFilter === s ? "blue" : "neutral"}
+                className="cursor-pointer"
+              >
+                {s.replaceAll("_", " ")}
+              </Badge>
+            </Link>
+          ))}
+        </div>
+        {brands.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            <Link href={filterHref(statusFilter, undefined)}>
+              <Badge tone={!brandFilter ? "cyan" : "neutral"} className="cursor-pointer">
+                all brands
+              </Badge>
+            </Link>
+            {brands.map((b) => (
+              <Link key={b.id} href={filterHref(statusFilter, b.id)}>
+                <Badge
+                  tone={brandFilter === b.id ? "cyan" : "neutral"}
+                  className="cursor-pointer"
+                >
+                  {b.name}
+                </Badge>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {drafts.length === 0 ? (

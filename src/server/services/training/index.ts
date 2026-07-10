@@ -4,7 +4,7 @@ import {
   requirePermission,
   type AuthCtx,
 } from "@/server/auth/permissions";
-import { audit } from "@/server/services/audit";
+import { audit, auditExternal } from "@/server/services/audit";
 import { getSnapshot } from "@/server/services/competitors";
 import { NotFoundError, ValidationError } from "@/server/lib/errors";
 import type {
@@ -252,4 +252,118 @@ export async function getApprovedExamples(
     byType.set(item.type, list);
   }
   return [...byType.values()].flat();
+}
+
+/* ── Phase 4: learning loop (Module 11) ──────────────────────────────── */
+
+/**
+ * When an experiment concludes, promote the winning version's headline, hook,
+ * and CTAs into the research library as internal_winner CANDIDATES carrying
+ * the measured conversion (never invented). Humans still approve them before
+ * they feed generation — the review gate stays intact.
+ */
+export async function promoteWinnerToLibrary(
+  orgId: string,
+  experimentId: string,
+  winner: {
+    variantId: string;
+    label: string;
+    versionId: string;
+    draftId: string;
+    conversion: number;
+    assigned: number;
+    goal: number;
+  },
+  actorLabel: string,
+): Promise<{ created: number }> {
+  const versions = await db
+    .select({
+      content: schema.draftVersions.content,
+      draftId: schema.draftVersions.draftId,
+    })
+    .from(schema.draftVersions)
+    .where(
+      and(
+        eq(schema.draftVersions.id, winner.versionId),
+        eq(schema.draftVersions.orgId, orgId),
+      ),
+    )
+    .limit(1);
+  const version = versions[0];
+  if (!version) return { created: 0 };
+
+  const drafts = await db
+    .select({
+      brandId: schema.advertorialDrafts.brandId,
+      productNodeId: schema.advertorialDrafts.productNodeId,
+      createdBy: schema.advertorialDrafts.createdBy,
+    })
+    .from(schema.advertorialDrafts)
+    .where(
+      and(
+        eq(schema.advertorialDrafts.id, version.draftId),
+        eq(schema.advertorialDrafts.orgId, orgId),
+      ),
+    )
+    .limit(1);
+  const draft = drafts[0];
+  if (!draft) return { created: 0 };
+
+  const content = version.content;
+  const performanceNote = `Measured in experiment ${experimentId.slice(0, 8)}: ${winner.conversion}% conversion (${winner.goal}/${winner.assigned} assigned sessions), variant ${winner.label}.`;
+  const sourceRef = `experiment:${experimentId} variant:${winner.label}`;
+
+  const candidates: { type: TrainingItemType; content: string }[] = [];
+  if (content.headlineOptions[0]) {
+    candidates.push({ type: "hook", content: content.headlineOptions[0] });
+  }
+  if (content.hookOptions[0]) {
+    candidates.push({ type: "hook", content: content.hookOptions[0] });
+  }
+  for (const cta of content.ctaBlocks.slice(0, 3)) {
+    candidates.push({ type: "cta", content: cta.label });
+  }
+  if (content.mainAngle) {
+    candidates.push({ type: "angle", content: content.mainAngle });
+  }
+
+  // Skip duplicates already promoted from this experiment.
+  const existing = await db
+    .select({ content: schema.trainingItems.content })
+    .from(schema.trainingItems)
+    .where(
+      and(
+        eq(schema.trainingItems.orgId, orgId),
+        eq(schema.trainingItems.sourceRef, sourceRef),
+      ),
+    );
+  const seen = new Set(existing.map((e) => e.content));
+
+  let created = 0;
+  for (const c of candidates) {
+    if (seen.has(c.content)) continue;
+    await db.insert(schema.trainingItems).values({
+      orgId,
+      brandId: draft.brandId,
+      productNodeId: draft.productNodeId,
+      type: c.type,
+      content: c.content.slice(0, 4000),
+      context: { experimentId, variant: winner.label },
+      source: "internal_winner",
+      sourceRef,
+      performanceScore: null, // 0–100 scores stay human-entered
+      performanceNote,
+      status: "candidate",
+      createdBy: draft.createdBy,
+    });
+    created++;
+  }
+
+  await auditExternal(orgId, actorLabel === "system" ? "system" : "user", actorLabel, "training_item.promoted_from_experiment", {
+    entityType: "experiment",
+    entityId: experimentId,
+    metadata: { created, variant: winner.label, conversion: winner.conversion },
+  });
+
+  return { created };
 }

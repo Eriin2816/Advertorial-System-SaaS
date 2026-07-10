@@ -12,7 +12,7 @@ import {
   THead,
   TRow,
 } from "@/components/ui";
-import { CaptureForm } from "./competitor-forms";
+import { CaptureForm, MonitorNowButton } from "./competitor-forms";
 
 export const metadata = { title: "Competitors" };
 
@@ -53,6 +53,24 @@ export default async function CompetitorsPage() {
           />
         )}
 
+        {canWrite && snapshots.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-5 py-3 shadow-card">
+            <div className="text-[13px] text-muted">
+              <span className="font-semibold text-ink-soft">
+                Agentic monitoring:
+              </span>{" "}
+              re-captures every tracked page, diffs it against the last
+              snapshot, and flags changes. Runs daily via the cron sweep — or
+              on demand:
+            </div>
+            {brands
+              .filter((b) => snapshots.some((s) => s.brandId === b.id))
+              .map((b) => (
+                <MonitorNowButton key={b.id} brandId={b.id} brandName={b.name} />
+              ))}
+          </div>
+        )}
+
         {snapshots.length === 0 ? (
           <EmptyState
             title="No captures yet"
@@ -84,7 +102,22 @@ export default async function CompetitorsPage() {
                     {brandNames.get(s.brandId) ?? "—"}
                   </TCell>
                   <TCell>
-                    <Badge tone={statusTone[s.status]}>{s.status}</Badge>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge tone={statusTone[s.status]}>{s.status}</Badge>
+                      {s.changeDetected && (
+                        <Badge tone="danger">changed</Badge>
+                      )}
+                      {!s.changeDetected && s.similarityToPrevious != null && (
+                        <Badge tone="neutral">
+                          {s.similarityToPrevious}% similar
+                        </Badge>
+                      )}
+                    </div>
+                    {s.changeNote && (
+                      <div className="mt-0.5 max-w-xs text-xs text-muted">
+                        {s.changeNote.slice(0, 90)}
+                      </div>
+                    )}
                   </TCell>
                   <TCell className="text-xs text-muted">
                     {s.analysis

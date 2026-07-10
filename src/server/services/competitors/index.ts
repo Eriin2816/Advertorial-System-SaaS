@@ -5,7 +5,7 @@ import {
   requirePermission,
   type AuthCtx,
 } from "@/server/auth/permissions";
-import { audit } from "@/server/services/audit";
+import { audit, auditExternal } from "@/server/services/audit";
 import { getBrand } from "@/server/services/brands";
 import { runJobNow } from "@/server/services/jobs";
 import type { JobHandler } from "@/server/services/jobs";
@@ -61,6 +61,57 @@ function looksBlocked(status: number, body: string): boolean {
   );
 }
 
+/** Shared fetch core (used by capture and by Phase 4 monitoring). */
+async function performFetch(url: string): Promise<{
+  status: "fetched" | "blocked" | "failed";
+  error: string | null;
+  title: string;
+  text: string;
+}> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 DashboardAI-Research/1.0",
+        accept: "text/html,application/xhtml+xml",
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const body = (await res.text()).slice(0, 2_000_000);
+
+    if (looksBlocked(res.status, body)) {
+      return {
+        status: "blocked",
+        error: `Fetch blocked (HTTP ${res.status}) — likely bot protection. Paste the page text manually.`,
+        title: "",
+        text: "",
+      };
+    }
+    if (!res.ok) {
+      return { status: "failed", error: `HTTP ${res.status}`, title: "", text: "" };
+    }
+    const extracted = extractReadableText(body);
+    if (extracted.text.length < 200) {
+      return {
+        status: "blocked",
+        error:
+          "Page returned almost no readable text — likely JS-rendered or protected. Paste the page text manually.",
+        title: extracted.title,
+        text: "",
+      };
+    }
+    return { status: "fetched", error: null, ...extracted };
+  } catch (err) {
+    return {
+      status: "failed",
+      error: err instanceof Error ? err.message : String(err),
+      title: "",
+      text: "",
+    };
+  }
+}
+
 /** Job handler: fetch a competitor URL into its snapshot row. */
 export const competitorFetchHandler: JobHandler = async (payload, { orgId }) => {
   const snapshotId = String(payload.snapshotId ?? "");
@@ -77,45 +128,7 @@ export const competitorFetchHandler: JobHandler = async (payload, { orgId }) => 
   const snapshot = rows[0];
   if (!snapshot) throw new Error("snapshot not found");
 
-  let status: "fetched" | "blocked" | "failed" = "failed";
-  let error: string | null = null;
-  let title = "";
-  let text = "";
-
-  try {
-    const res = await fetch(snapshot.url, {
-      headers: {
-        "user-agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 DashboardAI-Research/1.0",
-        accept: "text/html,application/xhtml+xml",
-      },
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    const body = (await res.text()).slice(0, 2_000_000);
-
-    if (looksBlocked(res.status, body)) {
-      status = "blocked";
-      error = `Fetch blocked (HTTP ${res.status}) — likely bot protection. Paste the page text manually.`;
-    } else if (!res.ok) {
-      status = "failed";
-      error = `HTTP ${res.status}`;
-    } else {
-      const extracted = extractReadableText(body);
-      title = extracted.title;
-      text = extracted.text;
-      if (text.length < 200) {
-        status = "blocked";
-        error =
-          "Page returned almost no readable text — likely JS-rendered or protected. Paste the page text manually.";
-      } else {
-        status = "fetched";
-      }
-    }
-  } catch (err) {
-    status = "failed";
-    error = err instanceof Error ? err.message : String(err);
-  }
+  const { status, error, title, text } = await performFetch(snapshot.url);
 
   await db
     .update(schema.competitorSnapshots)
@@ -324,4 +337,143 @@ export async function analyzeSnapshot(ctx: AuthCtx, snapshotId: string) {
     throw new IntegrationError(job.error ?? "Analysis failed.");
   }
   return getSnapshot(ctx, snapshotId);
+}
+
+/* ── Phase 4: agentic competitor monitoring ──────────────────────────── */
+
+/**
+ * Word-shingle Jaccard similarity (0–100) between two extracted texts.
+ * Deterministic — no model call needed to detect that a page changed.
+ */
+export function textSimilarity(a: string, b: string): number {
+  const shingles = (s: string): Set<string> => {
+    const words = s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    const set = new Set<string>();
+    for (let i = 0; i + 2 < words.length; i++) {
+      set.add(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+    }
+    return set;
+  };
+  const sa = shingles(a);
+  const sb = shingles(b);
+  if (sa.size === 0 && sb.size === 0) return 100;
+  if (sa.size === 0 || sb.size === 0) return 0;
+  let intersection = 0;
+  for (const sh of sa) if (sb.has(sh)) intersection++;
+  const union = sa.size + sb.size - intersection;
+  return Math.round((intersection / union) * 100);
+}
+
+const CHANGE_THRESHOLD = 85; // similarity below this = meaningful change
+
+/**
+ * Job handler: re-capture every competitor URL already tracked for a brand
+ * (payload {brandId}) or the whole org (empty payload), diff each new capture
+ * against the previous snapshot of the same URL, and flag changes.
+ * Runs autonomously via the cron sweep in /api/jobs/run.
+ */
+export const competitorMonitorHandler: JobHandler = async (payload, { orgId }) => {
+  const brandId = payload.brandId ? String(payload.brandId) : null;
+
+  // Monitor the URLs we have already captured at least once.
+  const previous = await db
+    .select()
+    .from(schema.competitorSnapshots)
+    .where(
+      brandId
+        ? and(
+            eq(schema.competitorSnapshots.orgId, orgId),
+            eq(schema.competitorSnapshots.brandId, brandId),
+          )
+        : eq(schema.competitorSnapshots.orgId, orgId),
+    )
+    .orderBy(desc(schema.competitorSnapshots.createdAt));
+
+  // Latest snapshot per URL, only ones with text to diff against.
+  const latestByUrl = new Map<string, (typeof previous)[number]>();
+  for (const snap of previous) {
+    if (!latestByUrl.has(snap.url)) latestByUrl.set(snap.url, snap);
+  }
+
+  let checked = 0;
+  let changed = 0;
+  const changes: { url: string; similarity: number }[] = [];
+
+  for (const prev of latestByUrl.values()) {
+    if (!prev.extractedText) continue;
+    checked++;
+
+    const result = await performFetch(prev.url);
+    const similarity =
+      result.status === "fetched"
+        ? textSimilarity(prev.extractedText, result.text)
+        : null;
+    const isChanged = similarity != null && similarity < CHANGE_THRESHOLD;
+    const changeNote =
+      result.status !== "fetched"
+        ? `Monitor re-fetch ${result.status}: ${result.error ?? ""}`.trim()
+        : isChanged
+          ? `Content shifted — ${similarity}% similar to the previous capture (threshold ${CHANGE_THRESHOLD}%).`
+          : `No meaningful change (${similarity}% similar).`;
+
+    const [snap] = await db
+      .insert(schema.competitorSnapshots)
+      .values({
+        orgId,
+        brandId: prev.brandId,
+        competitorName: prev.competitorName,
+        url: prev.url,
+        status: result.status,
+        pageTitle: result.title || null,
+        extractedText: result.text || null,
+        error: result.error,
+        fetchedAt: new Date(),
+        similarityToPrevious: similarity,
+        changeDetected: isChanged,
+        changeNote,
+        createdBy: prev.createdBy,
+      })
+      .returning();
+
+    if (isChanged) {
+      changed++;
+      changes.push({ url: prev.url, similarity: similarity! });
+      await auditExternal(orgId, "system", "competitor-monitor", "competitor.change_detected", {
+        entityType: "competitor_snapshot",
+        entityId: snap.id,
+        metadata: {
+          competitor: prev.competitorName,
+          url: prev.url,
+          similarity,
+        },
+      });
+    }
+  }
+
+  return { checked, changed, changes };
+};
+
+/** Interactive "Monitor now" for one brand's tracked competitor URLs. */
+export async function monitorBrandCompetitors(ctx: AuthCtx, brandId: string) {
+  requirePermission(ctx, "nodes:write");
+  await getBrand(ctx, brandId);
+  const job = await runJobNow({
+    orgId: ctx.orgId,
+    type: "competitor_monitor",
+    payload: { brandId },
+    createdBy: ctx.userId,
+  });
+  await audit(ctx, "competitor.monitor_run", {
+    entityType: "brand",
+    entityId: brandId,
+    metadata: { jobId: job.id, status: job.status, result: job.result ?? null },
+  });
+  if (job.status !== "succeeded") {
+    throw new IntegrationError(job.error ?? "Monitoring run failed.");
+  }
+  return job.result as { checked: number; changed: number };
 }

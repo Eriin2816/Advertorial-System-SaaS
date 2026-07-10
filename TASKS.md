@@ -190,6 +190,54 @@ artifacts (draft, experiment, 22+ events) deleted after verification.
 - [ ] Experiment links on the Analytics page (cross-navigation)
 - [ ] Winner → auto-promote winning version as new baseline draft (Phase 4 learning loop)
 
-## Phase 4 (queued)
-Auto publishing + rollback · A/B automation · winner detection · learning loop ·
-multi-brand scale · Meta/Google/Foreplay integrations · agentic competitor monitoring
+## Phase 4 — Automation & learning loop ✅ (built 2026-07-11)
+
+### P4-M1 Schema
+- [x] experiments: auto_conclude / min_sample_size / evaluated_at / evaluation_note
+- [x] competitor_snapshots: similarity_to_previous / change_detected / change_note
+- [x] ad_metrics (Module 4D) + ad_source enum; migration 0004
+
+### P4-M2 Automated winner detection
+- [x] Two-proportion z-test util (one-sided, erf-based; verified 6/12 vs 1/12 → 98.8%)
+- [x] Live significance card on experiment detail (confidence, sample status, note)
+- [x] Opt-in auto-conclude: system declares at ≥95% confidence + per-variant sample
+      minimum, as actor "winner-detector" (experiment.winner_declared_auto audited)
+- [x] experiment_evaluate job + autonomous cron sweep in /api/jobs/run
+      (evaluations every ≥10 min; manual "Evaluate now" button too)
+
+### P4-M3 Learning loop (Module 11) + winner application
+- [x] On conclusion (manual or auto): winning headline/hook/CTAs/angle promoted to
+      Research Library as internal_winner CANDIDATES with measured conversion
+      (human approval still gates prompt injection; 0–100 scores stay human-entered)
+- [x] "Apply winner to Shopify page" — updates the deployed page's HTML to the
+      winning version (human-gated; requires an existing page; logged + audited)
+
+### P4-M4 Ad performance data (Module 4D)
+- [x] ad_metrics service: CSV parser (header contract, validation, 500-row cap),
+      import tagged meta/google/manual, 90-day brand summaries
+- [x] Analytics page: spend/impressions/clicks/CTR/conversions/CPA/ROAS table +
+      import form (verified: $3,000 spend → CPA $15, ROAS 6×)
+- [ ] Meta/Google/Foreplay **API sync** — credential-gated; adapters plug into the
+      same table when API access + contracts are available (not invented)
+
+### P4-M5 Agentic competitor monitoring
+- [x] competitor_monitor job: re-fetches every tracked URL, word-shingle Jaccard
+      similarity vs previous snapshot, change flags below 85% + audit
+      (competitor.change_detected as actor "competitor-monitor")
+- [x] Daily autonomous runs via the cron sweep (per org, ≥20h interval) +
+      per-brand "Monitor now" button; changed/similarity badges on Competitors
+- [x] Deterministic checks: identical=100, half-changed=43 (<85 → change), unrelated=0
+
+### P4-M6 Multi-brand polish
+- [x] Brand filter chips on Drafts (appears with >1 brands); brand-scoped views
+      elsewhere (analytics rollups, ad summaries, competitors, experiments)
+
+### P4 verification (2026-07-11)
+Build/lint/typecheck clean. E2E with labeled test data: cron sweep autonomously
+evaluated and auto-concluded a running experiment (A 50% vs B 8.3%, 98.8%
+confidence, exact z-test match), learning loop promoted 4 winner candidates with
+measured performance, ad CSV import computed CPA/ROAS correctly, monitoring
+captured + re-fetched + diffed (100% similar → no change) with the changed branch
+unit-verified, apply-winner guard failed cleanly without a Shopify page. All test
+artifacts removed. **Credential-gated leftovers:** Meta/Google/Foreplay API sync;
+Figma in-file creation (plugin); live A/B on published Shopify pages (needs store).

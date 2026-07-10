@@ -101,3 +101,24 @@ export async function importAnalysisAction(
     return { error: toUserMessage(err) };
   }
 }
+
+export async function monitorNowAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`monitor:${ctx.userId}`, { limit: 3, windowMs: 60_000 });
+    const brandId = String(formData.get("brandId") ?? "");
+    const { monitorBrandCompetitors } = await import(
+      "@/server/services/competitors"
+    );
+    const result = await monitorBrandCompetitors(ctx, brandId);
+    revalidatePath("/competitors");
+    return {
+      success: `Monitored ${result.checked} tracked page(s) — ${result.changed} change(s) detected.`,
+    };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}

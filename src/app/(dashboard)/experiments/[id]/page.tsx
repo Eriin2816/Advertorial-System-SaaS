@@ -12,7 +12,12 @@ import {
   THead,
   TRow,
 } from "@/components/ui";
-import { DeclareWinnerForm, ExperimentControls } from "../experiment-forms";
+import {
+  ApplyWinnerButton,
+  DeclareWinnerForm,
+  DetectionSettings,
+  ExperimentControls,
+} from "../experiment-forms";
 
 export const metadata = { title: "Experiment" };
 
@@ -30,8 +35,10 @@ export default async function ExperimentDetailPage({
 }) {
   const { id } = await params;
   const ctx = await requireCtx();
-  const { experiment, brandName, results } = await getExperimentResults(ctx, id);
+  const { experiment, brandName, results, significance } =
+    await getExperimentResults(ctx, id);
   const canManage = hasPermission(ctx.role, "experiments:manage");
+  const canPublish = hasPermission(ctx.role, "publishing:manage");
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   const assignmentUrl = experiment.shareToken
     ? `${appUrl}/preview/x/${experiment.shareToken}`
@@ -85,9 +92,70 @@ export default async function ExperimentDetailPage({
               <span className="text-sm text-ink-soft">
                 {winner.draftTitle} (v{winner.version})
               </span>
+              {!experiment.winnerDeclaredBy && (
+                <Badge tone="cyan">auto-declared by winner detection</Badge>
+              )}
             </div>
             {experiment.winnerNote && (
               <p className="mt-2 text-[13px] text-muted">“{experiment.winnerNote}”</p>
+            )}
+            <p className="mt-2 text-[13px] text-muted">
+              Winning copy was promoted to the Research Library as
+              internal-winner candidates (learning loop) — review them there.
+            </p>
+            {canPublish && (
+              <div className="mt-3">
+                <ApplyWinnerButton experimentId={experiment.id} />
+              </div>
+            )}
+          </Card>
+        )}
+
+        {experiment.status === "running" && (
+          <Card>
+            <CardHeader
+              title="Winner detection"
+              description="One-sided two-proportion z-test on the current leader vs runner-up."
+            />
+            {significance && (
+              <div className="border-b border-line px-5 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    tone={
+                      significance.decisionReady
+                        ? "success"
+                        : (significance.confidence ?? 0) >= 80
+                          ? "cyan"
+                          : "neutral"
+                    }
+                  >
+                    {significance.confidence != null
+                      ? `${significance.confidence}% confidence`
+                      : "insufficient signal"}
+                  </Badge>
+                  <Badge tone={significance.sampleOk ? "success" : "warning"}>
+                    {significance.sampleOk ? "samples met" : "collecting samples"}
+                  </Badge>
+                  {experiment.autoConclude && (
+                    <Badge tone="blue">auto-conclude armed</Badge>
+                  )}
+                </div>
+                <p className="mt-2 text-[13px] text-muted">{significance.note}</p>
+                {experiment.evaluatedAt && (
+                  <p className="mt-1 text-xs text-faint">
+                    Last system evaluation:{" "}
+                    {experiment.evaluatedAt.toLocaleString()} —{" "}
+                    {experiment.evaluationNote}
+                  </p>
+                )}
+              </div>
+            )}
+            {canManage && (
+              <DetectionSettings
+                experimentId={experiment.id}
+                autoConclude={experiment.autoConclude}
+                minSampleSize={experiment.minSampleSize}
+              />
             )}
           </Card>
         )}
@@ -143,7 +211,8 @@ export default async function ExperimentDetailPage({
           <Link href="/analytics" className="font-medium text-accent-strong hover:underline">
             Analytics
           </Link>
-          . Winner detection stays manual in Phase 3 (per spec); automation lands in Phase 4.
+          . Winner detection runs automatically when armed (≥95% confidence +
+          sample minimums); manual declaration always remains available.
         </p>
       </div>
     </div>

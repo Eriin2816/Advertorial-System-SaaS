@@ -3,6 +3,7 @@ import {
   uuid,
   text,
   integer,
+  boolean,
   timestamp,
   jsonb,
   uniqueIndex,
@@ -93,6 +94,11 @@ export const competitorSnapshots = pgTable(
     error: text("error"),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }),
     analyzedAt: timestamp("analyzed_at", { withTimezone: true }),
+    // Phase 4 monitoring: similarity (0–100) vs the previous snapshot of the
+    // same URL; changeDetected flags a meaningful content shift.
+    similarityToPrevious: integer("similarity_to_previous"),
+    changeDetected: boolean("change_detected").default(false).notNull(),
+    changeNote: text("change_note"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),

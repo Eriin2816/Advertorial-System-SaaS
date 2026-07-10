@@ -13,10 +13,13 @@ import { assertTransition } from "./stateMachine";
 
 export async function listDrafts(
   ctx: AuthCtx,
-  filter: { status?: DraftStatus | DraftStatus[] } = {},
+  filter: { status?: DraftStatus | DraftStatus[]; brandId?: string } = {},
 ) {
   requirePermission(ctx, "drafts:read");
   const conditions = [eq(schema.advertorialDrafts.orgId, ctx.orgId)];
+  if (filter.brandId) {
+    conditions.push(eq(schema.advertorialDrafts.brandId, filter.brandId));
+  }
   if (filter.status) {
     const statuses = Array.isArray(filter.status)
       ? filter.status

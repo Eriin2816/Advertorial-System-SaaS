@@ -3,6 +3,9 @@ import {
   uuid,
   text,
   integer,
+  boolean,
+  date,
+  numeric,
   timestamp,
   jsonb,
   uniqueIndex,
@@ -11,7 +14,11 @@ import {
 import { organizations, users } from "./identity";
 import { brands, productNodes } from "./brands";
 import { advertorialDrafts, draftVersions } from "./drafts";
-import { experimentStatusEnum, shopifyPageStatusEnum } from "./enums";
+import {
+  adSourceEnum,
+  experimentStatusEnum,
+  shopifyPageStatusEnum,
+} from "./enums";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -52,6 +59,12 @@ export const experiments = pgTable(
     winnerDeclaredBy: uuid("winner_declared_by").references(() => users.id),
     winnerDeclaredAt: timestamp("winner_declared_at", { withTimezone: true }),
     winnerNote: text("winner_note"),
+    // Phase 4 — automated winner detection (opt-in; system declares when
+    // significance ≥ 95% and every variant reached minSampleSize).
+    autoConclude: boolean("auto_conclude").default(false).notNull(),
+    minSampleSize: integer("min_sample_size").default(100).notNull(),
+    evaluatedAt: timestamp("evaluated_at", { withTimezone: true }),
+    evaluationNote: text("evaluation_note"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     stoppedAt: timestamp("stopped_at", { withTimezone: true }),
     createdBy: uuid("created_by")
@@ -131,5 +144,49 @@ export const shopifyPages = pgTable(
   (t) => [
     index("shopify_pages_org_idx").on(t.orgId, t.status),
     index("shopify_pages_draft_idx").on(t.draftId),
+  ],
+);
+
+/**
+ * Module 4D — ad & performance data. Phase 4 ships manual/CSV import tagged
+ * by source; Meta/Google/Foreplay API sync plugs into the same table when
+ * credentials + API contracts are available (tracked in TASKS.md). Metrics
+ * are always entered/imported — never invented by the system.
+ */
+export const adMetrics = pgTable(
+  "ad_metrics",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id, { onDelete: "cascade" }),
+    productNodeId: uuid("product_node_id").references(() => productNodes.id, {
+      onDelete: "set null",
+    }),
+    draftId: uuid("draft_id").references(() => advertorialDrafts.id, {
+      onDelete: "set null",
+    }),
+    source: adSourceEnum("source").default("manual").notNull(),
+    campaign: text("campaign").notNull(),
+    adRef: text("ad_ref"), // creative/ad id in the source platform
+    dateStart: date("date_start").notNull(),
+    dateEnd: date("date_end").notNull(),
+    spend: numeric("spend", { precision: 12, scale: 2 }).notNull(),
+    impressions: integer("impressions").default(0).notNull(),
+    clicks: integer("clicks").default(0).notNull(),
+    conversions: integer("conversions").default(0).notNull(),
+    revenue: numeric("revenue", { precision: 12, scale: 2 }),
+    notes: text("notes"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [
+    index("ad_metrics_org_brand_idx").on(t.orgId, t.brandId),
+    index("ad_metrics_campaign_idx").on(t.orgId, t.campaign),
   ],
 );
