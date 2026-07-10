@@ -13,12 +13,17 @@ import * as schema from "./schema";
  *  - unset or pglite://<dir>    → embedded PGlite (real Postgres, WASM) for local dev
  * Schema + migrations are identical for both. Both drivers expose the same
  * Drizzle API, so we type the handle once as NodePgDatabase.
+ *
+ * Initialization is lazy (first query, not import) so build-time prerender
+ * workers never open the single-process PGlite data directory.
  */
 export type Db = NodePgDatabase<typeof schema>;
 
 const PGLITE_DEFAULT_DIR = ".data/pg";
 
-function createDb(): { db: Db; kind: "postgres" | "pglite" } {
+type Handle = { db: Db; kind: "postgres" | "pglite" };
+
+function createDb(): Handle {
   const url = process.env.DATABASE_URL ?? "";
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
     const pool = new Pool({ connectionString: url, max: 10 });
@@ -37,13 +42,23 @@ function createDb(): { db: Db; kind: "postgres" | "pglite" } {
 }
 
 // Singleton across Next.js HMR reloads (PGlite allows a single connection).
-const globalForDb = globalThis as unknown as {
-  __db?: { db: Db; kind: "postgres" | "pglite" };
-};
+const globalForDb = globalThis as unknown as { __db?: Handle };
 
-const handle = globalForDb.__db ?? createDb();
-if (process.env.NODE_ENV !== "production") globalForDb.__db = handle;
+function getHandle(): Handle {
+  if (!globalForDb.__db) globalForDb.__db = createDb();
+  return globalForDb.__db;
+}
 
-export const db = handle.db;
-export const dbKind = handle.kind;
+export const db: Db = new Proxy({} as Db, {
+  get(_target, prop, receiver) {
+    const real = getHandle().db as unknown as Record<PropertyKey, unknown>;
+    const value = Reflect.get(real, prop, receiver);
+    return typeof value === "function" ? (value as CallableFunction).bind(real) : value;
+  },
+});
+
+export function getDbKind(): "postgres" | "pglite" {
+  return getHandle().kind;
+}
+
 export { schema };

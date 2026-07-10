@@ -58,7 +58,8 @@ export async function updateNodeAction(
     const nodeId = String(formData.get("nodeId") ?? "");
     const parsed = parseForm(formData);
     if (!parsed.success) return { error: parsed.error.issues[0].message };
-    const { brandId: _ignored, ...rest } = parsed.data;
+    const rest = { ...parsed.data, brandId: undefined };
+    delete rest.brandId;
     await updateProductNode(ctx, nodeId, rest);
     revalidatePath(`/product-nodes/${nodeId}`);
     revalidatePath("/product-nodes");

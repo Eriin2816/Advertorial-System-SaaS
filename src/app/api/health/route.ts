@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
-import { db, dbKind } from "@/server/db/client";
+import { db, getDbKind } from "@/server/db/client";
 
 export const runtime = "nodejs";
 
@@ -16,7 +16,7 @@ export async function GET() {
 
   const body = {
     status: dbOk ? "ok" : "degraded",
-    db: { ok: dbOk, driver: dbKind },
+    db: { ok: dbOk, driver: getDbKind() },
     integrations: {
       anthropicEnvKey: Boolean(process.env.ANTHROPIC_API_KEY),
       slackEnvToken: Boolean(process.env.SLACK_BOT_TOKEN),

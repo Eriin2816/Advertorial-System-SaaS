@@ -9,47 +9,57 @@ export function ReviewForm({ draftId }: { draftId: string }) {
     decideDraftAction,
     undefined,
   );
-  const [decision, setDecision] = useState<string | null>(null);
-  const needsFeedback = decision === "rejected" || decision === "revision_requested";
+  // Reject/revision need feedback first; approve submits directly.
+  // The decision travels on the submit button's name/value (submitter is
+  // included in FormData — no state race with hidden inputs).
+  const [feedbackFor, setFeedbackFor] = useState<
+    "rejected" | "revision_requested" | null
+  >(null);
 
   return (
     <form action={formAction} className="space-y-3">
       {state?.error && <Alert>{state.error}</Alert>}
       {state?.success && <Alert tone="success">{state.success}</Alert>}
       <input type="hidden" name="draftId" value={draftId} />
-      <input type="hidden" name="decision" value={decision ?? ""} />
 
-      {needsFeedback && (
+      {feedbackFor && (
         <Textarea
           name="feedback"
           rows={2}
           required
           minLength={5}
           placeholder={
-            decision === "rejected"
+            feedbackFor === "rejected"
               ? "Why is this rejected? (required)"
               : "What should change? (required)"
           }
         />
       )}
-      {!needsFeedback && <input type="hidden" name="feedback" value="" />}
 
       <div className="flex flex-wrap gap-2">
-        {needsFeedback ? (
+        {feedbackFor ? (
           <>
             <Button
               type="submit"
-              variant={decision === "rejected" ? "danger" : "accent"}
+              name="decision"
+              value={feedbackFor}
+              variant={feedbackFor === "rejected" ? "danger" : "accent"}
               size="sm"
               disabled={pending}
             >
-              {pending ? <Spinner /> : decision === "rejected" ? "Confirm reject" : "Send revision request"}
+              {pending ? (
+                <Spinner />
+              ) : feedbackFor === "rejected" ? (
+                "Confirm reject"
+              ) : (
+                "Send revision request"
+              )}
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setDecision(null)}
+              onClick={() => setFeedbackFor(null)}
             >
               Cancel
             </Button>
@@ -58,18 +68,19 @@ export function ReviewForm({ draftId }: { draftId: string }) {
           <>
             <Button
               type="submit"
+              name="decision"
+              value="approved"
               variant="success"
               size="sm"
               disabled={pending}
-              onClick={() => setDecision("approved")}
             >
-              {pending && decision === "approved" ? <Spinner /> : "✓ Approve"}
+              {pending ? <Spinner /> : "✓ Approve"}
             </Button>
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setDecision("revision_requested")}
+              onClick={() => setFeedbackFor("revision_requested")}
             >
               ✎ Request revision
             </Button>
@@ -77,7 +88,7 @@ export function ReviewForm({ draftId }: { draftId: string }) {
               type="button"
               variant="danger"
               size="sm"
-              onClick={() => setDecision("rejected")}
+              onClick={() => setFeedbackFor("rejected")}
             >
               ✕ Reject
             </Button>

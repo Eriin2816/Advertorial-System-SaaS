@@ -28,7 +28,21 @@
       "Skill(claude-api)",
       "Skill(claude-api:*)",
       "Bash(git commit -q -m 'feat: draft management + human approval loop \\(Slack + dashboard\\) *)",
-      "Bash(git commit -q -m 'feat: design queue, audit viewer, integrations page, analytics foundation, settings *)"
+      "Bash(git commit -q -m 'feat: design queue, audit viewer, integrations page, analytics foundation, settings *)",
+      "Bash(npx tsx *)",
+      "Bash(curl -s -o /dev/null -w \"login:%{http_code}\\\\n\" http://localhost:3000/login)",
+      "Bash(curl -s http://localhost:3000/api/health)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/approvals)",
+      "Bash(curl -s -X POST http://localhost:3000/api/analytics/track -H \"content-type: application/json\" -H \"x-tracking-key: dak_Ekr7UM_thxVhwvlOWVL3jYdMqDczziEG\" -d '{\"event\":\"page_view\",\"sessionId\":\"e2e-test-session\",\"visitorId\":\"e2e-test-visitor\",\"url\":\"https://example.com/advertorial\"}')",
+      "Bash(curl -s -X POST http://localhost:3000/api/analytics/track -H \"content-type: application/json\" -H \"x-tracking-key: dak_wrong_key\" -d '{\"event\":\"page_view\",\"sessionId\":\"x\",\"visitorId\":\"y\"}')",
+      "Bash(curl -s -X POST http://localhost:3000/api/analytics/track -H \"content-type: application/json\" -H \"x-tracking-key: dak_Ekr7UM_thxVhwvlOWVL3jYdMqDczziEG\" -d '{\"event\":\"not_a_real_event\",\"sessionId\":\"x\",\"visitorId\":\"y\"}')",
+      "Bash(curl -s -o /dev/null -w \"unsigned slack webhook: %{http_code}\\\\n\" -X POST http://localhost:3000/api/webhooks/slack/interactive -d \"payload={}\")",
+      "Bash(curl -s -o /dev/null -w \"dashboard without session: %{http_code} \\(redirect to login\\)\\\\n\" http://localhost:3000/brands)",
+      "Bash(kill 2291 2292)",
+      "Bash(echo \"BUILD_EXIT=$?\")",
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(python3 -)",
+      "Bash(git commit -q -m 'chore: Phase 1 verification, hardening, docs — MVP complete *)"
     ]
   }
 }

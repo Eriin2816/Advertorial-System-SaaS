@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DashboardAI — Advertorial Platform
 
-## Getting Started
+AI-powered advertorial generation with human approval, compliance guardrails, and a
+publishing pipeline. Built per [MASTER_PROMPT.md](MASTER_PROMPT.md); design docs:
+[PROJECT_PLAN.md](PROJECT_PLAN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) ·
+[DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) ·
+[TASKS.md](TASKS.md)
 
-First, run the development server:
+**Phase 1 (MVP) pipeline:**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Brand → Product Node → Generate (Claude) → Draft + versions → Send for review
+→ Slack buttons or dashboard Approvals → decision + feedback captured
+→ Design Queue → (Phase 2+: Figma → Shopify → Analytics → Learning loop)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Next.js (App Router) · TypeScript · Tailwind 4 · Drizzle ORM · Postgres
+(embedded PGlite in dev, Supabase/any Postgres in prod) · Auth.js v5 ·
+Claude API (`@anthropic-ai/sdk`, structured outputs) · Slack Web API.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local setup
 
-## Learn More
+```bash
+npm install
 
-To learn more about Next.js, take a look at the following resources:
+# Required env (see .env.example for everything)
+cat > .env.local <<EOF
+AUTH_SECRET=$(openssl rand -base64 32)
+CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -base64 32)
+APP_URL=http://localhost:3000
+ANTHROPIC_API_KEY=sk-ant-…        # required for generation
+EOF
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+npm run db:setup    # migrate + seed (LifePro brand, Dumbbells node, claims)
+npm run dev         # http://localhost:3000
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The seed prints generated passwords for `admin@lab.local` (super admin) and
+`brendan@lab.local` (copy reviewer) — change them after first login, or set
+`SEED_ADMIN_PASSWORD` / `SEED_REVIEWER_PASSWORD` before seeding.
 
-## Deploy on Vercel
+**Dev database:** with `DATABASE_URL` unset, an embedded Postgres (PGlite) lives in
+`.data/pg` — zero install, but strictly **single-process**: stop `npm run dev` before
+running any `db:*` script. Delete `.data/pg` and re-run `db:setup` to reset.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js dev / production build / serve |
+| `npm run db:generate` | Generate SQL migration from Drizzle schema changes |
+| `npm run db:migrate` / `db:seed` / `db:setup` | Apply migrations / seed / both |
+| `npm run lint` / `typecheck` | ESLint / `tsc --noEmit` |
+
+## Slack approval setup (optional — dashboard Approvals works without it)
+
+1. Create a Slack app → bot token scopes: `chat:write` (+ `channels:history` to
+   update messages in place). Install to workspace.
+2. Enable **Interactivity** → Request URL: `https://<your-app>/api/webhooks/slack/interactive`.
+3. Env: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_APPROVAL_CHANNEL`
+   (channel/user ID for Brendan) — or store the token per-org in **Integrations**.
+
+Approve/Reject/Request-revision buttons post back signed payloads; reject/revision
+open a modal for required feedback; the message updates in place with the outcome.
+
+## Deployment (Vercel + Supabase reference)
+
+1. Create a Supabase project; set `DATABASE_URL` (pooled connection string).
+2. Run `npm run db:migrate` against it (CI step or locally with `DATABASE_URL` set).
+3. Vercel: import repo, set env vars (`DATABASE_URL`, `AUTH_SECRET`,
+   `CREDENTIALS_ENCRYPTION_KEY`, `ANTHROPIC_API_KEY`, `APP_URL`, Slack vars).
+4. Walk SECURITY_CHECKLIST.md §11 (pre-production gate) before real traffic —
+   includes Supabase RLS, shared-store rate limiting, secret rotation.
+
+**Rollback checklist:** redeploy previous Vercel build → if a migration was involved,
+restore Supabase point-in-time backup or apply a down migration → verify `/api/health`
+→ check Audit Logs for actions during the incident window.
+
+## Notes & known limitations (Phase 1)
+
+- **Generation runs in-request** (≤ ~60s). Queue abstraction lands with Phase 2 workers.
+- **Rate limiting is in-memory** — swap to Redis/Upstash before multi-instance deploys.
+- **Role changes** propagate within ~5 minutes (JWT re-validation) or on re-login.
+- `npm audit`: 6 moderate findings, all in dev tooling (drizzle-kit's bundled esbuild
+  dev server; Next's vendored postcss) — no production runtime exposure; recheck each release.
+- Shopify/Figma integrations store config only; no calls until Phase 2/3.
