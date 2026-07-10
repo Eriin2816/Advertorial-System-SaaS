@@ -1,77 +1,118 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
 import { requireCtx } from "@/server/auth/session";
-import { db, schema } from "@/server/db/client";
-import { PageHeader, Card, Badge, EmptyState } from "@/components/ui";
+import { hasPermission } from "@/server/auth/permissions";
+import { listBrands } from "@/server/services/brands";
+import { listSnapshots } from "@/server/services/competitors";
+import {
+  Badge,
+  EmptyState,
+  PageHeader,
+  Table,
+  TCell,
+  THead,
+  TRow,
+} from "@/components/ui";
+import { CaptureForm } from "./competitor-forms";
 
 export const metadata = { title: "Competitors" };
 
+const statusTone = {
+  pending: "neutral",
+  fetched: "blue",
+  blocked: "warning",
+  failed: "danger",
+  analyzed: "success",
+  manual: "cyan",
+} as const;
+
 export default async function CompetitorsPage() {
   const ctx = await requireCtx();
-  const brands = await db
-    .select({
-      id: schema.brands.id,
-      name: schema.brands.name,
-      competitorList: schema.brands.competitorList,
-    })
-    .from(schema.brands)
-    .where(eq(schema.brands.orgId, ctx.orgId));
+  const [brands, snapshots] = await Promise.all([
+    listBrands(ctx),
+    listSnapshots(ctx),
+  ]);
+  const canWrite = hasPermission(ctx.role, "nodes:write");
+  const brandNames = new Map(brands.map((b) => [b.id, b.name]));
 
-  const withCompetitors = brands.filter((b) => b.competitorList.length > 0);
+  const competitorSuggestions = brands.flatMap((b) =>
+    b.competitorList.map((c) => ({ name: c.name, url: c.url })),
+  );
 
   return (
     <div>
       <PageHeader
         title="Competitors"
-        description="Competitor references per brand. Page ingestion and angle extraction arrive in Phase 2."
+        description="Capture competitor landing pages, extract the copy, and analyze hooks, CTAs, claims, offers, and page flow with Claude."
       />
-      {withCompetitors.length === 0 ? (
-        <EmptyState
-          title="No competitors tracked yet"
-          description="Add competitor references on a brand's settings. Automated competitor page ingestion ships in Phase 2."
-        />
-      ) : (
-        <div className="space-y-4">
-          {withCompetitors.map((b) => (
-            <Card key={b.id}>
-              <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-                <Link
-                  href={`/brands/${b.id}`}
-                  className="font-display text-[15px] font-semibold text-ink hover:text-accent-strong"
-                >
-                  {b.name}
-                </Link>
-                <Badge tone="neutral">{b.competitorList.length} tracked</Badge>
-              </div>
-              <ul className="divide-y divide-line/70">
-                {b.competitorList.map((c) => (
-                  <li
-                    key={c.name}
-                    className="flex items-center justify-between px-5 py-3"
-                  >
-                    <div>
-                      <div className="text-sm font-medium text-ink">
-                        {c.name}
-                      </div>
-                      {c.notes && (
-                        <div className="text-xs text-muted">{c.notes}</div>
-                      )}
-                    </div>
-                    <a
-                      href={c.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-xs text-accent-strong hover:underline"
+
+      <div className="space-y-6">
+        {canWrite && (
+          <CaptureForm
+            brandOptions={brands.map((b) => ({ id: b.id, name: b.name }))}
+            competitorSuggestions={competitorSuggestions}
+          />
+        )}
+
+        {snapshots.length === 0 ? (
+          <EmptyState
+            title="No captures yet"
+            description="Capture a competitor landing page above to start building the research corpus."
+          />
+        ) : (
+          <Table>
+            <THead cols={["Competitor / Page", "Brand", "Status", "Analysis", "Captured", ""]} />
+            <tbody>
+              {snapshots.map((s) => (
+                <TRow key={s.id}>
+                  <TCell>
+                    <Link
+                      href={`/competitors/${s.id}`}
+                      className="text-sm font-medium text-ink hover:text-accent-strong"
                     >
-                      {c.url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
-      )}
+                      {s.competitorName}
+                    </Link>
+                    <div className="mt-0.5 max-w-md truncate font-mono text-xs text-faint">
+                      {s.url}
+                    </div>
+                    {s.error && (
+                      <div className="mt-0.5 max-w-md text-xs text-warning">
+                        {s.error.slice(0, 100)}
+                      </div>
+                    )}
+                  </TCell>
+                  <TCell className="text-muted">
+                    {brandNames.get(s.brandId) ?? "—"}
+                  </TCell>
+                  <TCell>
+                    <Badge tone={statusTone[s.status]}>{s.status}</Badge>
+                  </TCell>
+                  <TCell className="text-xs text-muted">
+                    {s.analysis
+                      ? `${s.analysis.hooks.length} hooks · ${s.analysis.ctas.length} CTAs · ${s.analysis.claims.length} claims`
+                      : "—"}
+                  </TCell>
+                  <TCell className="whitespace-nowrap text-xs text-faint">
+                    {s.fetchedAt
+                      ? s.fetchedAt.toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—"}
+                  </TCell>
+                  <TCell className="text-right">
+                    <Link
+                      href={`/competitors/${s.id}`}
+                      className="text-[13px] font-medium text-accent-strong hover:underline"
+                    >
+                      Open →
+                    </Link>
+                  </TCell>
+                </TRow>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </div>
     </div>
   );
 }

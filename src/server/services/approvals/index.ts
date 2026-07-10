@@ -54,6 +54,10 @@ export async function sendDraftForReview(ctx: AuthCtx, draftId: string) {
   const { draft, version } = await loadDraftAndLatestVersion(ctx.orgId, draftId);
   assertTransition(draft.status, "sent_for_review");
 
+  const { ensureShareToken } = await import("@/server/services/preview");
+  const shareToken = await ensureShareToken(draftId);
+  const previewUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/preview/${shareToken}`;
+
   let sentToSlack = false;
   let slackChannel: string | null = null;
   let slackMessageTs: string | null = null;
@@ -83,6 +87,7 @@ export async function sendDraftForReview(ctx: AuthCtx, draftId: string) {
         complianceFlags: version.complianceFlags,
         appUrl: process.env.APP_URL ?? "http://localhost:3000",
         draftId: draft.id,
+        previewUrl,
         actionValue,
       });
 

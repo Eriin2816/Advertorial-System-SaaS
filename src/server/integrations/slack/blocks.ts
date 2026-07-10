@@ -20,6 +20,7 @@ export function approvalMessageBlocks(args: {
   complianceFlags: ComplianceFlag[];
   appUrl: string;
   draftId: string;
+  previewUrl?: string;
   actionValue: DraftActionValue;
 }): KnownBlock[] {
   const { content, complianceFlags } = args;
@@ -84,7 +85,14 @@ export function approvalMessageBlocks(args: {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `<${args.appUrl}/drafts/${args.draftId}|Open full draft in DashboardAI>`,
+        text: [
+          args.previewUrl
+            ? `<${args.previewUrl}|👁 View as a landing page (no login)>`
+            : null,
+          `<${args.appUrl}/drafts/${args.draftId}|Open full draft in DashboardAI>`,
+        ]
+          .filter(Boolean)
+          .join("  ·  "),
       },
     },
     {

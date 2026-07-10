@@ -2,11 +2,13 @@ import type { GenerationInputs } from "@/shared/schemas/advertorial";
 import { FLOW_TEMPLATES } from "@/shared/schemas/advertorial";
 import type { schema } from "@/server/db/client";
 
-export const PROMPT_VERSION = "advertorial-v1";
+// v2: injects approved research-library items as internal winning examples.
+export const PROMPT_VERSION = "advertorial-v2";
 
 type Brand = typeof schema.brands.$inferSelect;
 type ProductNode = typeof schema.productNodes.$inferSelect;
 type Claim = typeof schema.claims.$inferSelect;
+type TrainingItem = typeof schema.trainingItems.$inferSelect;
 
 const LENGTH_GUIDE: Record<string, string> = {
   short: "600–900 words of body copy across 3–5 sections",
@@ -40,6 +42,7 @@ export function buildUserPrompt(args: {
   approvedClaims: Claim[];
   restrictedClaims: Claim[];
   inputs: GenerationInputs;
+  trainingExamples?: TrainingItem[];
   previousFeedback?: string;
 }): string {
   const { brand, node, approvedClaims, restrictedClaims, inputs } = args;
@@ -124,6 +127,36 @@ ${
     sections.push(`<offers>
 ${node.offers.map((o) => `- ${o.name}: ${o.structure}${o.guarantee ? ` | guarantee: ${o.guarantee}` : ""}`).join("\n")}
 </offers>`);
+  }
+
+  if (args.trainingExamples && args.trainingExamples.length > 0) {
+    const grouped = new Map<string, TrainingItem[]>();
+    for (const item of args.trainingExamples) {
+      const list = grouped.get(item.type) ?? [];
+      list.push(item);
+      grouped.set(item.type, list);
+    }
+    const lines = [...grouped.entries()]
+      .map(([type, items]) => {
+        const rendered = items
+          .map((i) => {
+            const perf =
+              i.performanceScore != null
+                ? ` (human-scored ${i.performanceScore}/100${i.performanceNote ? `: ${i.performanceNote}` : ""})`
+                : "";
+            const origin = i.source === "competitor" ? " [competitor reference]" : "";
+            return `  - ${i.content}${perf}${origin}`;
+          })
+          .join("\n");
+        return `${type.replaceAll("_", " ")}:\n${rendered}`;
+      })
+      .join("\n");
+    sections.push(`<winning_examples>
+Approved reference examples from the research library. Use them as style/structure
+inspiration for what has worked — do NOT copy competitor material verbatim, and
+never treat a competitor claim as usable (approved_claims remains the only claim source).
+${lines}
+</winning_examples>`);
   }
 
   if (inputs.additionalInstructions) {

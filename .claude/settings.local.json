@@ -45,7 +45,11 @@
       "Bash(git commit -q -m 'chore: Phase 1 verification, hardening, docs — MVP complete *)",
       "Bash(awk '{print $2}')",
       "Bash(xargs -r kill)",
-      "Bash(git commit -q -m 'feat\\(phase2\\): schema + services foundation — jobs, Shopify ingestion, competitor research, training items *)"
+      "Bash(git commit -q -m 'feat\\(phase2\\): schema + services foundation — jobs, Shopify ingestion, competitor research, training items *)",
+      "Bash(curl -s -o /dev/null -w \"public preview \\(no session\\): %{http_code}\\\\n\" http://localhost:3000/preview/d0IjXd64i-M3KDmPPnlBSzYx)",
+      "Bash(curl -s -o /dev/null -w \"bogus token: %{http_code}\\\\n\" http://localhost:3000/preview/definitely-not-a-real-token-123)",
+      "Bash(curl -s http://localhost:3000/preview/d0IjXd64i-M3KDmPPnlBSzYx)",
+      "Bash(git commit -q -m 'feat\\(phase2\\): prompt v2, research/competitors/Shopify UI, handoff export, tokenized previews — Phase 2 complete *)"
     ]
   }
 }

@@ -8,6 +8,7 @@ import {
 import { audit } from "@/server/services/audit";
 import { getBrand } from "@/server/services/brands";
 import { getProductNode } from "@/server/services/productNodes";
+import { getApprovedExamples } from "@/server/services/training";
 import { assertTransition } from "@/server/services/drafts/stateMachine";
 import {
   anthropicClientForOrg,
@@ -125,6 +126,11 @@ export async function generateDraft(ctx: AuthCtx, inputs: GenerationInputs) {
     throw new NotFoundError("Product node does not belong to that brand.");
   }
   const { approved, restricted } = await loadClaims(ctx, brand.id, node.id);
+  const examples = await getApprovedExamples(ctx.orgId, brand.id, node.id);
+  const inputsWithExamples: GenerationInputs = {
+    ...inputs,
+    trainingItemIds: examples.map((e) => e.id),
+  };
 
   const system = buildSystemPrompt(brand);
   const user = buildUserPrompt({
@@ -132,7 +138,8 @@ export async function generateDraft(ctx: AuthCtx, inputs: GenerationInputs) {
     node,
     approvedClaims: approved,
     restrictedClaims: restricted,
-    inputs,
+    inputs: inputsWithExamples,
+    trainingExamples: examples,
   });
 
   const result = await callClaude({ ctx, system, user });
@@ -163,7 +170,7 @@ export async function generateDraft(ctx: AuthCtx, inputs: GenerationInputs) {
     version: 1,
     content: result.content,
     markdownPreview,
-    generationInputs: inputs,
+    generationInputs: inputsWithExamples,
     model: `${result.model} (${PROMPT_VERSION})`,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
@@ -233,10 +240,12 @@ export async function regenerateDraft(
   const brand = await getBrand(ctx, draft.brandId);
   const node = await getProductNode(ctx, draft.productNodeId);
   const { approved, restricted } = await loadClaims(ctx, brand.id, node.id);
+  const examples = await getApprovedExamples(ctx.orgId, brand.id, node.id);
 
   const inputs: GenerationInputs = {
     ...latest.generationInputs,
     revisionReason,
+    trainingItemIds: examples.map((e) => e.id),
   };
 
   const system = buildSystemPrompt(brand);
@@ -246,6 +255,7 @@ export async function regenerateDraft(
     approvedClaims: approved,
     restrictedClaims: restricted,
     inputs,
+    trainingExamples: examples,
     previousFeedback: feedbackHistory || undefined,
   });
 

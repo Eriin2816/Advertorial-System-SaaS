@@ -16,6 +16,7 @@ const PUBLIC_PREFIXES = [
   "/login",
   "/register",
   "/invite",
+  "/preview", // tokenized draft previews (unguessable capability URLs)
   "/api/auth",
   "/api/webhooks",
   "/api/analytics/track",

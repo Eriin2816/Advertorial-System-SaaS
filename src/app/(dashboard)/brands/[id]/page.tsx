@@ -3,7 +3,10 @@ import { requireCtx } from "@/server/auth/session";
 import { getBrand } from "@/server/services/brands";
 import { listProductNodes } from "@/server/services/productNodes";
 import { listClaims } from "@/server/services/claims";
+import { listShopifyProducts } from "@/server/services/shopify";
+import { shopifyForOrg } from "@/server/integrations/shopify/client";
 import { hasPermission } from "@/server/auth/permissions";
+import { ShopifySection } from "../shopify-section";
 import {
   personasToText,
   competitorsToText,
@@ -33,6 +36,10 @@ export default async function BrandDetailPage({
   const nodes = await listProductNodes(ctx, id);
   const claims = await listClaims(ctx, { brandId: id });
   const canWrite = hasPermission(ctx.role, "brands:write");
+  const [shopifyProducts, shopifyCfg] = await Promise.all([
+    listShopifyProducts(ctx, id),
+    shopifyForOrg(ctx.orgId),
+  ]);
 
   const approved = claims.filter((c) => c.claim.type === "approved");
   const restricted = claims.filter((c) => c.claim.type === "restricted");
@@ -120,6 +127,20 @@ export default async function BrandDetailPage({
               </ul>
             )}
           </Card>
+
+          <ShopifySection
+            brandId={brand.id}
+            configured={Boolean(shopifyCfg)}
+            products={shopifyProducts.map((p) => ({
+              id: p.id,
+              title: p.title,
+              handle: p.handle,
+              productStatus: p.productStatus,
+              priceMin: p.priceMin,
+              priceMax: p.priceMax,
+              syncedAt: p.syncedAt.toISOString(),
+            }))}
+          />
 
           <Card>
             <div className="flex items-center justify-between border-b border-line px-5 py-3.5">

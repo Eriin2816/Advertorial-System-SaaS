@@ -82,6 +82,8 @@ export const GenerationInputsSchema = z.object({
   performanceObjective: z.string().max(300).default("maximize conversion rate"),
   additionalInstructions: z.string().max(2000).default(""),
   revisionReason: z.string().max(2000).optional(),
+  /** Approved training items injected into this generation (recorded, not user-set). */
+  trainingItemIds: z.array(z.string().uuid()).max(50).optional(),
 });
 
 export type GenerationInputs = z.infer<typeof GenerationInputsSchema>;

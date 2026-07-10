@@ -1,7 +1,7 @@
 # PROJECT_PLAN.md — DashboardAI Advertorial Platform
 
 > Source of truth for scope and sequencing. Derived from `MASTER_PROMPT.md`.
-> Status: **Phase 1 in progress** (started 2026-07-10)
+> Status: **Phase 1 complete · Phase 2 built & verified** (2026-07-10) — see TASKS.md
 
 ---
 
@@ -65,14 +65,18 @@ Deliverables (from MASTER_PROMPT "MVP Scope — Phase 1"):
 **Definition of Done (Phase 1):** the end-to-end loop runs:
 Brand → Node → Generate → Draft saved → Slack review → decision + feedback captured → approved draft appears in Design Queue → all actions logged → RBAC enforced.
 
-### Phase 2
+### Phase 2 ✅ (built & verified 2026-07-10)
 
-- Shopify data ingestion (products, collections, pages; Assets API investigation)
-- Competitor page ingestion (+ scraping fallback plan for Cloudflare-protected pages)
-- Research library
-- Figma handoff package (section-by-section export, wireframe metadata, image prompts)
-- Improved prompt training set + internal winner examples
-- Preview-ready advertorial pages
+- Shopify data ingestion (products via Admin REST; Assets API investigated — REST
+  Asset restricted for public apps, Phase 3 publishing uses GraphQL themeFilesUpsert)
+- Competitor page ingestion with bot-block detection + manual-paste fallback and
+  Claude structured analysis (hooks/CTAs/claims/offer/flow/proof)
+- Research library (Module 5 training items with review states + human-only scores)
+- Figma handoff package (JSON Figma-MCP-ready + Markdown; wireframe metadata,
+  CTA hierarchy, image prompts, asset requirements)
+- Prompt v2: approved research items injected as winning examples (ids recorded)
+- Preview-ready advertorial pages (tokenized public links, analytics-instrumented)
+- Queue-shaped jobs layer (retries/backoff; /api/jobs/run for schedulers)
 
 ### Phase 3
 

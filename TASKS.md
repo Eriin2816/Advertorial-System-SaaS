@@ -85,9 +85,58 @@ Fixed during verification: approvals form decision-race bug; lazy DB init for bu
 Integrations) and generate a real LifePro Dumbbells draft; configure Slack to
 exercise the button/modal path end-to-end.
 
-## Phase 2 (queued)
-Shopify ingestion · competitor ingestion + scraping fallback · research library ·
-Figma handoff package · training set (Module 5 tables) · preview pages · queue workers
+## Phase 2 — Research, ingestion, handoff, previews ✅ (built 2026-07-10)
+
+### P2-M1 Schema
+- [x] training_items (Module 5), competitor_snapshots, jobs, shopify_products cache
+- [x] share_token on drafts (tokenized public previews); migration 0002
+
+### P2-M2 Jobs
+- [x] Queue-shaped execution: enqueue/claim/retry with backoff, handler registry
+- [x] /api/jobs/run (admin session or CRON_SECRET bearer) for external schedulers
+
+### P2-M3 Shopify ingestion (Module 4A)
+- [x] Admin REST adapter (retry, pagination, 401/429 handling) using encrypted org creds
+- [x] Product sync → cache table; brand-detail section with sync button + product list
+- [x] Assets API investigation: REST Asset restricted for public apps → Phase 3 uses
+      GraphQL themeFilesUpsert via custom app (documented in adapter)
+
+### P2-M4 Competitor ingestion (Module 4C)
+- [x] Page fetch (timeout/size caps, SSRF guard), readable-text extraction
+- [x] Bot-block detection → manual-paste fallback (verified: Wikipedia blocked → manual)
+- [x] Claude structured analysis: hooks/headlines/CTAs/claims/offer/flow/proof/compliance
+- [x] Competitors page: capture form, status table, snapshot detail with analysis view
+
+### P2-M5 Research library + prompt v2 (Module 5)
+- [x] Training items CRUD: candidate→approved/rejected/archived, human-only performance
+      scores, feedback, compliance notes; import-from-analysis (one click)
+- [x] Prompt v2: approved items injected as <winning_examples> (competitor items marked
+      reference-only); injected ids recorded on the version's generation_inputs
+
+### P2-M6 Design handoff package (Module 8)
+- [x] Package builder: section export, wireframe metadata, CTA hierarchy, image prompts,
+      asset requirements, compliance callouts; JSON (Figma-MCP-ready) + Markdown downloads
+- [x] Buttons on draft detail (post-approval statuses) + design queue rows
+
+### P2-M7 Preview pages
+- [x] Public /preview/[token] — editorial advertorial render, honest DRAFT banner,
+      image-prompt placeholders, inactive CTA placeholders, noindex
+- [x] Share token minted on send-for-review; link in Slack message + draft sidebar
+- [x] Analytics instrumentation: advertorial_view, scroll_25–100, cta_click via org key
+
+### P2-M8 Verification (2026-07-10)
+Build/typecheck/lint clean (30 routes). Browser-verified: preview public + 404 on bad
+token; handoff md/json downloads (auth-gated); research create→approve; competitor
+fetch happy path (IANA, 1,271 chars), blocked→manual-paste path (Wikipedia), and
+network-failure path (httpbin); Shopify section unconfigured state; all new actions
+in the audit trail. Test artifacts removed after verification.
+**Needs real credentials to exercise live:** Shopify product sync (store + Admin
+token), competitor analysis + generation with winning examples (ANTHROPIC_API_KEY).
+
+## Phase 2 leftovers (small, tracked)
+- [ ] Jobs observability UI (table exists; list view for admins)
+- [ ] Preview page for a *specific* version (currently latest)
+- [ ] Worker process deployment guide for true async jobs (drain loop exists)
 
 ## Phase 3 (queued)
 Shopify draft pages · Figma MCP · analytics build-out/OpenPanel decision (AGPL —

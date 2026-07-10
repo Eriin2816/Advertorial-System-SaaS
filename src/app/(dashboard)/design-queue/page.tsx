@@ -109,6 +109,13 @@ export default async function DesignQueuePage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
+                        <a
+                          href={`/api/drafts/${draft.id}/handoff?format=md`}
+                          className="text-[13px] font-medium text-accent-strong hover:underline"
+                          title="Download design handoff package"
+                        >
+                          ⬇ Handoff
+                        </a>
                         <StatusBadge status={draft.status} />
                         {lane.nextAction && canAct && (
                           <DesignTransition

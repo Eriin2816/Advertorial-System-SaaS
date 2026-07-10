@@ -210,6 +210,35 @@ export default async function DraftDetailPage({
             </div>
           </Card>
 
+          {[
+            "approved",
+            "approved_for_design",
+            "sent_to_design",
+            "ready_for_shopify",
+            "published",
+          ].includes(draft.status) && (
+            <Card>
+              <CardHeader
+                title="Design handoff"
+                description="Section-by-section export with wireframe metadata, CTA hierarchy, image prompts, and asset requirements."
+              />
+              <div className="flex gap-2 px-5 py-4">
+                <a
+                  href={`/api/drafts/${draft.id}/handoff?format=md&v=${selectedVersion.version}`}
+                  className="inline-flex h-8 items-center rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink hover:bg-sunken"
+                >
+                  ⬇ Markdown package
+                </a>
+                <a
+                  href={`/api/drafts/${draft.id}/handoff?format=json&v=${selectedVersion.version}`}
+                  className="inline-flex h-8 items-center rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink hover:bg-sunken"
+                >
+                  ⬇ JSON (Figma-MCP ready)
+                </a>
+              </div>
+            </Card>
+          )}
+
           {(content.designNotes || content.shopifyBuildNotes) && (
             <Card>
               <CardHeader title="Handoff notes" />
@@ -271,6 +300,25 @@ export default async function DraftDetailPage({
                   </li>
                 ))}
               </ul>
+            </Card>
+          )}
+
+          {draft.shareToken && (
+            <Card className="px-5 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Preview link
+              </h4>
+              <p className="mt-1 text-[13px] text-muted">
+                Renders the latest version as a landing page — no login needed.
+              </p>
+              <a
+                href={`/preview/${draft.shareToken}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 block break-all font-mono text-xs text-accent-strong hover:underline"
+              >
+                {`${process.env.APP_URL ?? ""}/preview/${draft.shareToken}`}
+              </a>
             </Card>
           )}
 

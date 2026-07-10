@@ -6,12 +6,17 @@ publishing pipeline. Built per [MASTER_PROMPT.md](MASTER_PROMPT.md); design docs
 [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) ·
 [TASKS.md](TASKS.md)
 
-**Phase 1 (MVP) pipeline:**
+**Pipeline (Phase 1 + Phase 2):**
 
 ```
-Brand → Product Node → Generate (Claude) → Draft + versions → Send for review
+Brand → Product Node → Generate (Claude + approved winning examples)
+→ Draft + versions → Send for review (mints public preview link)
 → Slack buttons or dashboard Approvals → decision + feedback captured
-→ Design Queue → (Phase 2+: Figma → Shopify → Analytics → Learning loop)
+→ Design Queue → Handoff package (JSON/Markdown) → (Phase 3: Figma MCP → Shopify)
+
+Research side: capture competitor pages (manual-paste fallback for protected pages)
+→ Claude analysis → import as candidates → approve in Research Library
+→ approved items feed the generator. Shopify products sync into a local cache.
 ```
 
 ## Stack
@@ -78,7 +83,20 @@ open a modal for required feedback; the message updates in place with the outcom
 restore Supabase point-in-time backup or apply a down migration → verify `/api/health`
 → check Audit Logs for actions during the incident window.
 
-## Notes & known limitations (Phase 1)
+## Phase 2 feature notes
+
+- **Preview links** (`/preview/<token>`): unguessable capability URLs minted when a
+  draft is sent for review — reviewers see a real advertorial page without login,
+  clearly bannered as a draft. Instrumented with `advertorial_view`, scroll depth,
+  and `cta_click` events (requires the org tracking key from Analytics).
+- **Design handoff**: download from a draft's sidebar or the Design Queue —
+  Markdown for humans, JSON for the Phase 3 Figma-MCP automation.
+- **Shopify sync**: set store domain + Admin API token in Integrations, then sync
+  from the brand page. Read scope is enough for Phase 2 (`read_products`, `read_content`).
+- **Jobs**: ingestion runs through a persistent job table (retries + backoff). For
+  schedulers, `POST /api/jobs/run` with `Authorization: Bearer $CRON_SECRET`.
+
+## Notes & known limitations (Phase 1–2)
 
 - **Generation runs in-request** (≤ ~60s). Queue abstraction lands with Phase 2 workers.
 - **Rate limiting is in-memory** — swap to Redis/Upstash before multi-instance deploys.
