@@ -72,7 +72,7 @@ async function performFetch(url: string): Promise<{
     const res = await fetch(url, {
       headers: {
         "user-agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 DashboardAI-Research/1.0",
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 AdvertsAI-Research/1.0",
         accept: "text/html,application/xhtml+xml",
       },
       redirect: "follow",

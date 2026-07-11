@@ -229,7 +229,7 @@ function renderHandoffMarkdown(pkg: HandoffPackage): string {
   }
 
   L.push(
-    `_Exported ${pkg.meta.exportedAt} from DashboardAI (draft ${pkg.meta.draftId}, status: ${pkg.meta.status})._`,
+    `_Exported ${pkg.meta.exportedAt} from AdvertsAI (draft ${pkg.meta.draftId}, status: ${pkg.meta.status})._`,
   );
   return L.join("\n");
 }

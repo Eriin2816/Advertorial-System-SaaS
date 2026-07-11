@@ -63,7 +63,18 @@
       "Bash(curl -s -b /tmp/p4jar http://localhost:3000/competitors)",
       "Bash(curl -s -b /tmp/p4jar http://localhost:3000/competitors -o /tmp/comp.html)",
       "Bash(grep -oE \"Monitored [0-9]+ tracked page\\\\\\(s\\\\\\)[^<\\\\\"]*|[0-9]+% similar|No meaningful change[^<\\\\\"]{0,30}\")",
-      "Bash(git commit -q -m 'feat\\(phase4\\): winner detection, learning loop, ad metrics, agentic monitoring — Phase 4 complete *)"
+      "Bash(git commit -q -m 'feat\\(phase4\\): winner detection, learning loop, ad metrics, agentic monitoring — Phase 4 complete *)",
+      "Bash(node scripts/generate-icons.mjs)",
+      "Bash(file public/icons/*.png src/app/favicon.ico)",
+      "Bash(grep -E 'grid-cols-[2-9]|w-\\(64|72|80|96\\)|min-w-\\\\[[0-9]{3,}')",
+      "Bash(grep -rnE 'grid-cols-[2-9]|w-\\(64|72|80|96\\)\\([\" ]|$\\)|min-w-\\\\[' app/\\\\\\(dashboard\\\\\\) components/dashboard app/preview)",
+      "Bash(pkill -f \"next-server\")",
+      "Bash(pkill -f \"next dev\")",
+      "Bash(perl -0pi -e 's/\"\\\\}\\\\n\\\\n\\(\\\\s+\\)/\"}\\\\n$1/g; s/\\(variant=\\\\{feedbackFor === \"rejected\" \\\\? \"danger\" : \"accent\"\\\\}\\)\\\\n\\\\n/$1\\\\n/; s/\\(variant=\"ghost\"\\)\\\\n\\\\n/$1\\\\n/; s/\\(variant=\"success\"\\)\\\\n\\\\n/$1\\\\n/; s/\\(variant=\"secondary\"\\)\\\\n\\\\n/$1\\\\n/; s/\\(variant=\"danger\"\\)\\\\n\\\\n/$1\\\\n/' \"src/app/\\(dashboard\\)/approvals/review-form.tsx\")",
+      "Bash(pkill -f \"next start\")",
+      "Bash(rm scripts/tmp-test-mobile-data.ts)",
+      "Bash(ls docs/)",
+      "Bash(git commit -q -m 'feat\\(rebrand\\): AdvertsAI rebrand, PWA support, mobile-responsive experience *)"
     ]
   }
 }

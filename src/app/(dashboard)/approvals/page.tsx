@@ -75,9 +75,10 @@ export default async function ApprovalsPage() {
               (f) => f.severity === "high" || f.severity === "critical",
             );
             return (
-              <Card key={draft.id} className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
+              <Card key={draft.id} className="p-4 sm:p-5">
+                {/* Stacks below lg so the decision buttons never crush the title */}
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 lg:flex-1">
                     <Link
                       href={`/drafts/${draft.id}`}
                       className="font-display text-[16px] font-semibold text-ink hover:text-accent-strong"
@@ -108,7 +109,7 @@ export default async function ApprovalsPage() {
                       </div>
                     )}
                   </div>
-                  <div className="w-full sm:w-72">
+                  <div className="w-full border-t border-line pt-4 lg:w-72 lg:shrink-0 lg:border-t-0 lg:pt-0">
                     {canReview ? (
                       <ReviewForm draftId={draft.id} />
                     ) : (

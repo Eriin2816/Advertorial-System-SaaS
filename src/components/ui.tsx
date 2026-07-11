@@ -32,7 +32,11 @@ export function Button({
   variant?: keyof typeof buttonVariants;
   size?: "sm" | "md";
 }) {
-  const sizes = size === "sm" ? "h-8 px-3 text-[13px]" : "h-9.5 px-4 text-sm";
+  // ≥44px touch targets on mobile; exact desktop heights restored at sm:.
+  const sizes =
+    size === "sm"
+      ? "min-h-10 sm:min-h-0 sm:h-8 px-3 text-[13px]"
+      : "min-h-11 sm:min-h-0 sm:h-9.5 px-4 text-sm";
   return (
     <button
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70 ${sizes} ${buttonVariants[variant]} ${className}`}
@@ -43,14 +47,18 @@ export function Button({
 
 /* ── Form fields ─────────────────────────────────────────────────────── */
 
+// 16px font on mobile prevents iOS Safari's focus-zoom; ≥44px touch height.
+// Desktop keeps the original compact sizing at sm: and up.
 const fieldBase =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:bg-sunken disabled:text-muted";
+  "w-full rounded-lg border border-line-strong bg-surface px-3 text-base sm:text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:bg-sunken disabled:text-muted";
 
 export function Input({
   className = "",
   ...props
 }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${fieldBase} h-9.5 ${className}`} {...props} />;
+  return (
+    <input className={`${fieldBase} h-11 sm:h-9.5 ${className}`} {...props} />
+  );
 }
 
 export function Textarea({
@@ -68,7 +76,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={`${fieldBase} h-9.5 ${className}`} {...props}>
+    <select className={`${fieldBase} h-11 sm:h-9.5 ${className}`} {...props}>
       {children}
     </select>
   );
@@ -257,9 +265,11 @@ export function EmptyState({
 /* ── Tables ──────────────────────────────────────────────────────────── */
 
 export function Table({ children }: { children: ReactNode }) {
+  // Mobile strategy: controlled horizontal scroll inside the card — a
+  // minimum table width keeps columns readable instead of crushing them.
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
-      <table className="w-full text-sm">{children}</table>
+      <table className="w-full text-sm max-sm:min-w-[640px]">{children}</table>
     </div>
   );
 }

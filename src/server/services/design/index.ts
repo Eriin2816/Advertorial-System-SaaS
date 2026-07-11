@@ -46,7 +46,7 @@ export async function sendHandoffToFigma(
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   const content = version.content;
   const message = [
-    `📦 Design handoff from DashboardAI — ${brandName} → ${nodeName}`,
+    `📦 Design handoff from AdvertsAI — ${brandName} → ${nodeName}`,
     ``,
     `“${content.title}” (v${version.version}, ${draft.pageType.replaceAll("_", " ")}, persona: ${draft.persona})`,
     `${content.sections.length} sections · ${content.ctaBlocks.length} CTA placements · ${content.sections.filter((s) => s.imagePromptSuggestion).length} image slots`,

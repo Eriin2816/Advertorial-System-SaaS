@@ -108,46 +108,87 @@ export default async function DraftsPage({
           }
         />
       ) : (
-        <Table>
-          <THead cols={["Draft", "Brand / Node", "Type", "Version", "Status", "Updated"]} />
-          <tbody>
+        <>
+          {/* Mobile: card list (name, status, brand, date — spec Part 6) */}
+          <ul className="space-y-3 sm:hidden">
             {drafts.map(({ draft, brandName, nodeName }) => (
-              <TRow key={draft.id}>
-                <TCell>
-                  <Link
-                    href={`/drafts/${draft.id}`}
-                    className="font-medium text-ink hover:text-accent-strong"
-                  >
-                    {draft.title}
-                  </Link>
-                  <div className="mt-0.5 line-clamp-1 text-xs text-faint">
-                    {draft.angle}
+              <li key={draft.id}>
+                <Link
+                  href={`/drafts/${draft.id}`}
+                  className="block rounded-xl border border-line bg-surface p-4 shadow-card active:bg-sunken/60"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink">
+                      {draft.title}
+                    </span>
+                    <Badge tone="neutral">v{draft.currentVersion}</Badge>
                   </div>
-                </TCell>
-                <TCell className="text-muted">
-                  {brandName} → {nodeName}
-                </TCell>
-                <TCell className="text-muted">
-                  {draft.pageType.replaceAll("_", " ")}
-                </TCell>
-                <TCell>
-                  <Badge tone="neutral">v{draft.currentVersion}</Badge>
-                </TCell>
-                <TCell>
-                  <StatusBadge status={draft.status} />
-                </TCell>
-                <TCell className="whitespace-nowrap text-xs text-faint">
-                  {draft.updatedAt.toLocaleString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </TCell>
-              </TRow>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={draft.status} />
+                    <span className="text-xs text-faint">
+                      {draft.pageType.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-xs text-muted">
+                    <span className="truncate">
+                      {brandName} → {nodeName}
+                    </span>
+                    <span className="shrink-0 text-faint">
+                      {draft.updatedAt.toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </div>
+                </Link>
+              </li>
             ))}
-          </tbody>
-        </Table>
+          </ul>
+
+          {/* Desktop/tablet: full table */}
+          <div className="hidden sm:block">
+            <Table>
+              <THead cols={["Draft", "Brand / Node", "Type", "Version", "Status", "Updated"]} />
+              <tbody>
+                {drafts.map(({ draft, brandName, nodeName }) => (
+                  <TRow key={draft.id}>
+                    <TCell>
+                      <Link
+                        href={`/drafts/${draft.id}`}
+                        className="font-medium text-ink hover:text-accent-strong"
+                      >
+                        {draft.title}
+                      </Link>
+                      <div className="mt-0.5 line-clamp-1 text-xs text-faint">
+                        {draft.angle}
+                      </div>
+                    </TCell>
+                    <TCell className="text-muted">
+                      {brandName} → {nodeName}
+                    </TCell>
+                    <TCell className="text-muted">
+                      {draft.pageType.replaceAll("_", " ")}
+                    </TCell>
+                    <TCell>
+                      <Badge tone="neutral">v{draft.currentVersion}</Badge>
+                    </TCell>
+                    <TCell>
+                      <StatusBadge status={draft.status} />
+                    </TCell>
+                    <TCell className="whitespace-nowrap text-xs text-faint">
+                      {draft.updatedAt.toLocaleString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TCell>
+                  </TRow>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </>
       )}
     </div>
   );

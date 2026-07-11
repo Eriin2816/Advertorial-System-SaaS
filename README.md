@@ -1,10 +1,22 @@
-# DashboardAI — Advertorial Platform
+# AdvertsAI — AI Advertorial & Landing Page Automation Platform
 
-AI-powered advertorial generation with human approval, compliance guardrails, and a
-publishing pipeline. Built per [MASTER_PROMPT.md](MASTER_PROMPT.md); design docs:
+AdvertsAI is an AI-powered platform for advertorial generation, approval
+workflows, landing page production, analytics, experimentation, and Shopify
+publishing. Installable as a PWA, fully mobile-responsive. Built per
+[MASTER_PROMPT.md](MASTER_PROMPT.md); design docs:
 [PROJECT_PLAN.md](PROJECT_PLAN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) ·
 [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) ·
-[TASKS.md](TASKS.md)
+[TASKS.md](TASKS.md) · [CHANGELOG.md](CHANGELOG.md)
+
+**PWA & mobile:** [PWA_IMPLEMENTATION.md](PWA_IMPLEMENTATION.md) ·
+[MOBILE_RESPONSIVE_AUDIT.md](MOBILE_RESPONSIVE_AUDIT.md) ·
+[MOBILE_TESTING_CHECKLIST.md](MOBILE_TESTING_CHECKLIST.md) ·
+[SECURITY_REVIEW_PWA_MOBILE.md](SECURITY_REVIEW_PWA_MOBILE.md) ·
+[DEPLOYMENT_NOTES.md](DEPLOYMENT_NOTES.md) ·
+[REBRAND_ADVERTSAI.md](REBRAND_ADVERTSAI.md)
+
+> Formerly "DashboardAI" — the rename touched user-facing surfaces only;
+> internal identifiers and schema are unchanged.
 
 **Pipeline (Phase 1 + Phase 2):**
 

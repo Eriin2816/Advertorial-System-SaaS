@@ -89,7 +89,7 @@ export function approvalMessageBlocks(args: {
           args.previewUrl
             ? `<${args.previewUrl}|👁 View as a landing page (no login)>`
             : null,
-          `<${args.appUrl}/drafts/${args.draftId}|Open full draft in DashboardAI>`,
+          `<${args.appUrl}/drafts/${args.draftId}|Open full draft in AdvertsAI>`,
         ]
           .filter(Boolean)
           .join("  ·  "),

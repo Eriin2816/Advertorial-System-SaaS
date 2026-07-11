@@ -11,6 +11,7 @@ import {
   Select,
 } from "@/components/ui";
 import { ProfileForm, InviteForm } from "./settings-forms";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { changeRoleAction } from "./actions";
 
 export const metadata = { title: "Settings" };
@@ -34,6 +35,8 @@ export default async function SettingsPage() {
           <CardHeader title="Profile" />
           <ProfileForm name={ctx.name} />
         </Card>
+
+        <InstallPrompt />
 
         <Card>
           <CardHeader

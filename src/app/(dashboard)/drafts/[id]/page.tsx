@@ -49,7 +49,7 @@ export default async function DraftDetailPage({
               description={selectedVersion.revisionReason ?? undefined}
               actions={
                 versions.length > 1 ? (
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     {versions.map((ver) => (
                       <Link
                         key={ver.id}

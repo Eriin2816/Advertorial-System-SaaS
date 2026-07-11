@@ -17,10 +17,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
         <div className="relative z-10 flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent font-display text-sm font-bold text-white">
-            D
+            A
           </div>
           <span className="font-display text-lg font-semibold text-white">
-            DashboardAI
+            Adverts<span className="text-cyan-300">AI</span>
           </span>
         </div>
 

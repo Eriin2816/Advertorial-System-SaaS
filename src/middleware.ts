@@ -17,6 +17,8 @@ const PUBLIC_PREFIXES = [
   "/register",
   "/invite",
   "/preview", // tokenized draft previews (unguessable capability URLs)
+  "/manifest.webmanifest", // PWA manifest (public app metadata only)
+  "/sw.js", // service worker (public, allowlist-only caching)
   "/api/auth",
   "/api/webhooks",
   "/api/analytics/track",

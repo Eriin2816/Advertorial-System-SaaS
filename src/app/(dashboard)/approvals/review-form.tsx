@@ -36,7 +36,8 @@ export function ReviewForm({ draftId }: { draftId: string }) {
         />
       )}
 
-      <div className="flex flex-wrap gap-2">
+      {/* Stacked full-width decision buttons on phones; inline row at sm+ */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {feedbackFor ? (
           <>
             <Button
@@ -44,7 +45,6 @@ export function ReviewForm({ draftId }: { draftId: string }) {
               name="decision"
               value={feedbackFor}
               variant={feedbackFor === "rejected" ? "danger" : "accent"}
-              size="sm"
               disabled={pending}
             >
               {pending ? (
@@ -58,7 +58,6 @@ export function ReviewForm({ draftId }: { draftId: string }) {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => setFeedbackFor(null)}
             >
               Cancel
@@ -71,7 +70,6 @@ export function ReviewForm({ draftId }: { draftId: string }) {
               name="decision"
               value="approved"
               variant="success"
-              size="sm"
               disabled={pending}
             >
               {pending ? <Spinner /> : "✓ Approve"}
@@ -79,7 +77,6 @@ export function ReviewForm({ draftId }: { draftId: string }) {
             <Button
               type="button"
               variant="secondary"
-              size="sm"
               onClick={() => setFeedbackFor("revision_requested")}
             >
               ✎ Request revision
@@ -87,7 +84,6 @@ export function ReviewForm({ draftId }: { draftId: string }) {
             <Button
               type="button"
               variant="danger"
-              size="sm"
               onClick={() => setFeedbackFor("rejected")}
             >
               ✕ Reject
