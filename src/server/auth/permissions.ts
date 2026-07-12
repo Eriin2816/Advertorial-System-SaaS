@@ -62,6 +62,10 @@ const MATRIX: Record<Permission, MemberRole[]> = {
 };
 
 export function hasPermission(role: MemberRole, perm: Permission): boolean {
+  // super_admin is the org owner and always holds every permission — current
+  // and any added later — so it can never be locked out of its own workspace
+  // (approvals included). All other roles are governed strictly by the matrix.
+  if (role === "super_admin") return true;
   return MATRIX[perm].includes(role);
 }
 
