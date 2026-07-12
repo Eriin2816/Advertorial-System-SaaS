@@ -12,7 +12,7 @@ import {
   ValidationError,
 } from "@/server/lib/errors";
 import { randomToken, sha256Hex } from "@/server/lib/crypto";
-import type { MemberRole } from "@/shared/types";
+import { MEMBER_ROLES, type MemberRole } from "@/shared/types";
 
 function slugify(name: string): string {
   return name
@@ -85,6 +85,29 @@ export async function getOrg(ctx: AuthCtx) {
     .limit(1);
   if (!rows[0]) throw new NotFoundError("Organization not found.");
   return rows[0];
+}
+
+/**
+ * Configure which member roles may act on the approval queue.
+ * super_admin is always an approver and is never stored here.
+ */
+export async function updateApproverRoles(ctx: AuthCtx, roles: MemberRole[]) {
+  requirePermission(ctx, "org:manage");
+  const valid = [...new Set(roles)].filter(
+    (r): r is MemberRole =>
+      (MEMBER_ROLES as readonly string[]).includes(r) && r !== "super_admin",
+  );
+  const org = await getOrg(ctx);
+  await db
+    .update(schema.organizations)
+    .set({ settings: { ...(org.settings ?? {}), approverRoles: valid } })
+    .where(eq(schema.organizations.id, ctx.orgId));
+  await audit(ctx, "org.approver_roles_changed", {
+    entityType: "organization",
+    entityId: ctx.orgId,
+    metadata: { approverRoles: valid },
+  });
+  return valid;
 }
 
 export async function listMembers(ctx: AuthCtx) {

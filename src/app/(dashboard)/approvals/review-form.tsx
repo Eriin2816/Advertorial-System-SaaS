@@ -22,7 +22,7 @@ export function ReviewForm({ draftId }: { draftId: string }) {
       {state?.success && <Alert tone="success">{state.success}</Alert>}
       <input type="hidden" name="draftId" value={draftId} />
 
-      {feedbackFor && (
+      {feedbackFor ? (
         <Textarea
           name="feedback"
           rows={2}
@@ -33,6 +33,13 @@ export function ReviewForm({ draftId }: { draftId: string }) {
               ? "Why is this rejected? (required)"
               : "What should change? (required)"
           }
+        />
+      ) : (
+        <Textarea
+          name="feedback"
+          rows={2}
+          maxLength={500}
+          placeholder="Add an optional note before approving (recorded on the decision)…"
         />
       )}
 

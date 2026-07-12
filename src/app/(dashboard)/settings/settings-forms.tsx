@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   inviteMemberAction,
+  updateApproverRolesAction,
   updateProfileAction,
   type FormState,
 } from "./actions";
@@ -15,6 +16,7 @@ import {
   Spinner,
 } from "@/components/ui";
 import { MEMBER_ROLES } from "@/shared/types";
+import { CONFIGURABLE_APPROVER_ROLES } from "@/shared/approvals";
 
 export function ProfileForm({ name }: { name: string }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -31,6 +33,52 @@ export function ProfileForm({ name }: { name: string }) {
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Spinner /> : "Save"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function ApproverRolesForm({ current }: { current: string[] }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    updateApproverRolesAction,
+    undefined,
+  );
+  const set = new Set(current);
+  return (
+    <form action={formAction} className="space-y-3 px-5 py-4">
+      {state?.error && <Alert>{state.error}</Alert>}
+      {state?.success && <Alert tone="success">{state.success}</Alert>}
+      <p className="text-[13px] text-muted">
+        Choose which roles can approve, reject, or request revisions on drafts.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="flex min-h-[40px] items-center gap-2.5 rounded-lg border border-line bg-sunken/50 px-3 py-2 text-sm text-muted">
+          <input type="checkbox" checked disabled className="h-4 w-4" />
+          <span>
+            super admin <span className="text-faint">— always</span>
+          </span>
+        </label>
+        {CONFIGURABLE_APPROVER_ROLES.map((r) => (
+          <label
+            key={r}
+            className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm text-ink-soft hover:bg-sunken/40"
+          >
+            <input
+              type="checkbox"
+              name="roles"
+              value={r}
+              defaultChecked={set.has(r)}
+              className="h-4 w-4"
+              style={{ accentColor: "var(--color-accent)" }}
+            />
+            <span>{r.replaceAll("_", " ")}</span>
+          </label>
+        ))}
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? <Spinner /> : "Save approvers"}
         </Button>
       </div>
     </form>

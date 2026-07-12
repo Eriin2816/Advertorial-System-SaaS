@@ -8,6 +8,7 @@ import { db, schema } from "@/server/db/client";
 import {
   changeMemberRole,
   createInvitation,
+  updateApproverRoles,
 } from "@/server/services/orgs";
 import { toUserMessage } from "@/server/lib/errors";
 import { checkRateLimit, RATE_LIMITS } from "@/server/lib/rateLimit";
@@ -58,6 +59,28 @@ export async function inviteMemberAction(
       success: `Invitation created for ${parsed.data.email} — share this link (valid 7 days):`,
       inviteUrl,
     };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}
+
+export async function updateApproverRolesAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`mutation:${ctx.userId}`, RATE_LIMITS.mutation);
+    const roles = formData
+      .getAll("roles")
+      .map((r) => String(r))
+      .filter((r): r is MemberRole =>
+        (MEMBER_ROLES as readonly string[]).includes(r),
+      );
+    await updateApproverRoles(ctx, roles);
+    revalidatePath("/settings");
+    revalidatePath("/approvals");
+    return { success: "Approver roles saved. Super admin can always approve." };
   } catch (err) {
     return { error: toUserMessage(err) };
   }

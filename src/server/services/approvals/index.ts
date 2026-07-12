@@ -15,7 +15,12 @@ import {
 import { withRetry } from "@/server/lib/retry";
 import { recordInternalEvent } from "@/server/services/analytics";
 import { logger } from "@/server/lib/logger";
-import { NotFoundError, ValidationError } from "@/server/lib/errors";
+import { canApproveDrafts } from "@/shared/approvals";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/server/lib/errors";
 import type { KnownBlock } from "@slack/web-api";
 
 type Decision = "approved" | "rejected" | "revision_requested";
@@ -228,7 +233,17 @@ export async function decideDraftFromDashboard(
   ctx: AuthCtx,
   args: { draftId: string; decision: Decision; feedback?: string },
 ) {
-  requirePermission(ctx, "drafts:review");
+  // Approver roles are configurable per workspace (super_admin always allowed).
+  const [org] = await db
+    .select({ settings: schema.organizations.settings })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, ctx.orgId))
+    .limit(1);
+  if (!canApproveDrafts(ctx.role, org?.settings)) {
+    throw new ForbiddenError(
+      `Your role (${ctx.role.replaceAll("_", " ")}) can't act on approvals in this workspace.`,
+    );
+  }
   const { version } = await loadDraftAndLatestVersion(ctx.orgId, args.draftId);
   return applyDecision({
     orgId: ctx.orgId,

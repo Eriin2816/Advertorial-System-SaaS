@@ -10,8 +10,9 @@ import {
   PageHeader,
   Select,
 } from "@/components/ui";
-import { ProfileForm, InviteForm } from "./settings-forms";
+import { ProfileForm, InviteForm, ApproverRolesForm } from "./settings-forms";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { getApproverRoles } from "@/shared/approvals";
 import { changeRoleAction } from "./actions";
 
 export const metadata = { title: "Settings" };
@@ -22,6 +23,7 @@ export default async function SettingsPage() {
   const members = await listMembers(ctx);
   const canManageMembers = hasPermission(ctx.role, "members:manage_roles");
   const canInvite = hasPermission(ctx.role, "members:invite");
+  const canManageOrg = hasPermission(ctx.role, "org:manage");
 
   return (
     <div>
@@ -60,6 +62,16 @@ export default async function SettingsPage() {
             </div>
           </dl>
         </Card>
+
+        {canManageOrg && (
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title="Who can approve drafts"
+              description="Roles allowed to approve, reject, or request revisions. Super admin can always approve. Changes are audit-logged and apply immediately."
+            />
+            <ApproverRolesForm current={getApproverRoles(org.settings)} />
+          </Card>
+        )}
 
         <Card className="lg:col-span-2">
           <CardHeader

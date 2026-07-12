@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireCtx } from "@/server/auth/session";
 import { listDrafts } from "@/server/services/drafts";
-import { hasPermission } from "@/server/auth/permissions";
+import { getOrg } from "@/server/services/orgs";
+import { canApproveDrafts } from "@/shared/approvals";
 import { resolveCredential } from "@/server/services/integrations";
 import { db, schema } from "@/server/db/client";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -20,7 +21,8 @@ export const metadata = { title: "Approvals" };
 export default async function ApprovalsPage() {
   const ctx = await requireCtx();
   const pending = await listDrafts(ctx, { status: "sent_for_review" });
-  const canReview = hasPermission(ctx.role, "drafts:review");
+  const org = await getOrg(ctx);
+  const canReview = canApproveDrafts(ctx.role, org.settings);
 
   const slack = await resolveCredential(ctx.orgId, "slack", "SLACK_BOT_TOKEN");
   const slackConfigured = Boolean(slack.credential);
