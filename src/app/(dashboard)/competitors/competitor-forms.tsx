@@ -33,6 +33,7 @@ export function CaptureForm({
     capturePageAction,
     undefined,
   );
+  const multiBrand = brandOptions.length > 1;
 
   return (
     <Card>
@@ -43,16 +44,30 @@ export function CaptureForm({
       <form action={formAction} className="space-y-4 px-5 py-5">
         {state?.error && <Alert>{state.error}</Alert>}
         {state?.success && <Alert tone="success">{state.success}</Alert>}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Brand" required>
-            <Select name="brandId" defaultValue={brandOptions[0]?.id ?? ""} required>
-              {brandOptions.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+        <div
+          className={`grid gap-4 ${multiBrand ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+        >
+          {multiBrand ? (
+            <Field label="Brand" required>
+              <Select
+                name="brandId"
+                defaultValue={brandOptions[0]?.id ?? ""}
+                required
+              >
+                {brandOptions.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : (
+            <input
+              type="hidden"
+              name="brandId"
+              value={brandOptions[0]?.id ?? ""}
+            />
+          )}
           <Field label="Competitor" required>
             <Input
               name="competitorName"

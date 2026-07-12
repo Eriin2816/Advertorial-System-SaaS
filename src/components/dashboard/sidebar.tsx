@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
 import type { MemberRole } from "@/shared/types";
+import { hasPermission, type Permission } from "@/shared/permissions";
 
 interface NavItem {
   href: string;
   label: string;
   icon: IconName;
-  phase?: string; // future-phase tag
+  perm?: Permission; // hide from roles that lack this permission
   adminOnly?: boolean;
 }
 
@@ -28,25 +29,25 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
   {
     group: "Pipeline",
     items: [
-      { href: "/generator", label: "Generator", icon: "sparkle" },
+      { href: "/generator", label: "Generator", icon: "sparkle", perm: "drafts:generate" },
       { href: "/drafts", label: "Drafts", icon: "draft" },
       { href: "/approvals", label: "Approvals", icon: "approval" },
       { href: "/design-queue", label: "Design Queue", icon: "design" },
-      { href: "/shopify", label: "Shopify Publishing", icon: "shopify", phase: "P2" },
+      { href: "/shopify", label: "Shopify Publishing", icon: "shopify" },
     ],
   },
   {
     group: "Insights",
     items: [
       { href: "/analytics", label: "Analytics", icon: "analytics" },
-      { href: "/experiments", label: "Experiments", icon: "experiment", phase: "P3" },
+      { href: "/experiments", label: "Experiments", icon: "experiment" },
     ],
   },
   {
     group: "Library",
     items: [
-      { href: "/research", label: "Research Library", icon: "research", phase: "P2" },
-      { href: "/competitors", label: "Competitors", icon: "competitor", phase: "P2" },
+      { href: "/research", label: "Research Library", icon: "research" },
+      { href: "/competitors", label: "Competitors", icon: "competitor" },
       { href: "/claims", label: "Claims Library", icon: "claims" },
       { href: "/compliance", label: "Compliance", icon: "compliance" },
     ],
@@ -95,7 +96,10 @@ export function SidebarContent({
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
       {NAV.map(({ group, items }) => {
-        const visible = items.filter((i) => !i.adminOnly || isAdmin);
+        const visible = items.filter(
+          (i) =>
+            (!i.adminOnly || isAdmin) && (!i.perm || hasPermission(role, i.perm)),
+        );
         if (visible.length === 0) return null;
         return (
           <div key={group ?? "root"}>
@@ -126,11 +130,6 @@ export function SidebarContent({
                         className={`h-4 w-4 ${active ? "text-accent-strong" : "text-faint group-hover:text-ink-soft"}`}
                       />
                       <span className="flex-1">{item.label}</span>
-                      {item.phase && (
-                        <span className="rounded border border-line-strong px-1 text-[9.5px] font-semibold text-faint">
-                          {item.phase}
-                        </span>
-                      )}
                     </Link>
                   </li>
                 );

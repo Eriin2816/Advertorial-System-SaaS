@@ -1,5 +1,5 @@
 import { requireCtx } from "@/server/auth/session";
-import { requirePermission } from "@/server/auth/permissions";
+import { hasPermission } from "@/server/auth/permissions";
 import { listBrands } from "@/server/services/brands";
 import { listProductNodes } from "@/server/services/productNodes";
 import { resolveCredential } from "@/server/services/integrations";
@@ -25,7 +25,20 @@ export default async function GeneratorPage({
 }) {
   const { nodeId } = await searchParams;
   const ctx = await requireCtx();
-  requirePermission(ctx, "drafts:generate");
+  if (!hasPermission(ctx.role, "drafts:generate")) {
+    return (
+      <div>
+        <PageHeader
+          title="Advertorial Generator"
+          description="Claim-safe advertorial copy from your brand and node intelligence."
+        />
+        <EmptyState
+          title="You don't have access to the generator"
+          description="Generating drafts requires the strategist, admin, or super admin role. Ask a workspace admin if you need access."
+        />
+      </div>
+    );
+  }
 
   const [brands, nodes, anthropic] = await Promise.all([
     listBrands(ctx),
