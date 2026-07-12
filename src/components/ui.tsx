@@ -111,13 +111,16 @@ export function Field({
 
 export function Card({
   className = "",
+  id,
   children,
 }: {
   className?: string;
+  id?: string;
   children: ReactNode;
 }) {
   return (
     <div
+      id={id}
       className={`rounded-xl border border-line bg-surface shadow-card ${className}`}
     >
       {children}

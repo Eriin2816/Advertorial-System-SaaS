@@ -3,6 +3,7 @@ import {
   type AuthCtx,
 } from "@/server/auth/permissions";
 import { audit } from "@/server/services/audit";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import { getDraftWithVersions, transitionDraft } from "@/server/services/drafts";
 import { figmaForOrg, postFigmaComment } from "@/server/integrations/figma/client";
 import { IntegrationError, ValidationError } from "@/server/lib/errors";
@@ -18,6 +19,7 @@ export async function sendHandoffToFigma(
   fileKeyInput?: string,
 ) {
   requirePermission(ctx, "design:manage");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const { draft, brandName, nodeName, versions } = await getDraftWithVersions(
     ctx,

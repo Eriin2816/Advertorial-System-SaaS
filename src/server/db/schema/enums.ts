@@ -13,6 +13,11 @@ import {
   SHOPIFY_PAGE_STATUSES,
   AD_SOURCES,
 } from "@/shared/types";
+import {
+  ORG_ACCESS_STATUSES,
+  TRIAL_NOTIFICATION_TYPES,
+  FULL_ACCESS_REQUEST_STATUSES,
+} from "@/shared/access";
 
 export const memberRoleEnum = pgEnum("member_role", MEMBER_ROLES);
 export const invitationStatusEnum = pgEnum("invitation_status", [
@@ -76,3 +81,17 @@ export const shopifyPageStatusEnum = pgEnum(
 
 /* ── Phase 4 ─────────────────────────────────────────────────────────── */
 export const adSourceEnum = pgEnum("ad_source", AD_SOURCES);
+
+/* ── Trial / access (14-day free trial → manual full-access) ─────────── */
+export const orgAccessStatusEnum = pgEnum(
+  "org_access_status",
+  ORG_ACCESS_STATUSES,
+);
+export const trialNotificationTypeEnum = pgEnum(
+  "trial_notification_type",
+  TRIAL_NOTIFICATION_TYPES,
+);
+export const fullAccessRequestStatusEnum = pgEnum(
+  "full_access_request_status",
+  FULL_ACCESS_REQUEST_STATUSES,
+);

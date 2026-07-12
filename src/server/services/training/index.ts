@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -52,6 +53,7 @@ export async function listTrainingItems(
 
 export async function createTrainingItem(ctx: AuthCtx, input: TrainingItemInput) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   if (!input.content.trim()) throw new ValidationError("Content is required.");
   if (
     input.performanceScore != null &&
@@ -127,6 +129,7 @@ export async function updateTrainingItemPerformance(
   input: { performanceScore?: number | null; performanceNote?: string },
 ) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   if (
     input.performanceScore != null &&
     (input.performanceScore < 0 || input.performanceScore > 100)
@@ -157,6 +160,7 @@ export async function updateTrainingItemPerformance(
 /** Import an analyzed competitor snapshot as candidate training items. */
 export async function importSnapshotAnalysis(ctx: AuthCtx, snapshotId: string) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   const snapshot = await getSnapshot(ctx, snapshotId);
   if (!snapshot.analysis) {
     throw new ValidationError("Analyze the snapshot before importing.");

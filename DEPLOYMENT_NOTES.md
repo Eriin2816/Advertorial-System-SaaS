@@ -12,7 +12,8 @@
 | `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET` / `SLACK_APPROVAL_CHANNEL` | Slack review loop (optional — dashboard reviews work without) |
 | `SHOPIFY_*` | store domain + Admin token (`write_content`) for publishing (optional) |
 | `FIGMA_TOKEN` | design handoff comments (optional) |
-| `CRON_SECRET` | protects `POST /api/jobs/run` (winner detection, competitor monitoring) |
+| `CRON_SECRET` | protects `GET|POST /api/jobs/run` (trial notifications/expiry, winner detection, competitor monitoring). **Required for the trial scheduler** |
+| `PLATFORM_ADMIN_EMAILS` | comma-separated emails with platform super-admin (trial management at `/admin`). **Required for trial administration** |
 | `SEED_ADMIN_EMAIL/PASSWORD`, `SEED_REVIEWER_*` | only if running `db:seed` in a fresh environment |
 
 `next.config.ts` and the SW need **no** per-environment configuration.
@@ -28,7 +29,32 @@ npm start                           # or deploy .next to your platform
 ```
 
 On Vercel: set the env vars, build command `npm run build` — no extra steps.
-Point a scheduler (Vercel Cron etc.) at `POST /api/jobs/run` with `CRON_SECRET`.
+
+## Trial system deployment (added 2026-07-13)
+
+Order matters:
+
+1. **Migrate first** — `DATABASE_URL='<direct 5432 string>' npm run db:migrate`
+   applies `drizzle/0005_*` (additive: enums, org columns, `trial_notifications`,
+   `full_access_requests`, indexes) and backfills existing orgs with a trial
+   window anchored at `created_at`. No destructive statements. Rollback =
+   redeploy previous build (old code ignores the new columns/tables; to fully
+   revert schema, drop the two tables + new columns/enums manually).
+2. **Set env vars** — `PLATFORM_ADMIN_EMAILS` (your operator email) and
+   `CRON_SECRET` (`openssl rand -base64 24`) in Production.
+3. **Deploy** — `vercel.json` now ships a daily cron (`0 6 * * *` UTC) hitting
+   `GET /api/jobs/run`; Vercel automatically sends `Authorization: Bearer
+   $CRON_SECRET` when that env var exists. The middleware exempts the route;
+   the route enforces the bearer itself (401 otherwise).
+4. **Post-deploy validation** — sign in as a `PLATFORM_ADMIN_EMAILS` account →
+   `/admin` lists all orgs; existing production orgs show trial state from the
+   backfill. **Activate full access for your own operator org** (one click)
+   so the owner workspace isn't on a countdown. Then
+   `curl -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/jobs/run`
+   twice — second run must report `"recorded":0`.
+5. Trial docs: TRIAL_SYSTEM.md · SUPER_ADMIN_TRIAL_GUIDE.md ·
+   TRIAL_NOTIFICATION_SYSTEM.md · TRIAL_ACCESS_RULES.md ·
+   TRIAL_TESTING_CHECKLIST.md · TRIAL_SECURITY_REVIEW.md.
 
 ## Asset requirements
 

@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -63,6 +64,7 @@ export async function getProductNode(ctx: AuthCtx, nodeId: string) {
 
 export async function createProductNode(ctx: AuthCtx, input: ProductNodeInput) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, input.brandId); // org-scope check on the parent
 
   const slug = slugify(input.name);
@@ -117,6 +119,7 @@ export async function updateProductNode(
   input: Omit<ProductNodeInput, "brandId">,
 ) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   const existing = await getProductNode(ctx, nodeId);
 
   const [node] = await db
@@ -153,6 +156,7 @@ export async function updateProductNode(
 
 export async function archiveProductNode(ctx: AuthCtx, nodeId: string) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getProductNode(ctx, nodeId);
   await db
     .update(schema.productNodes)

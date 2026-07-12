@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -239,6 +240,7 @@ export async function captureCompetitorPage(
   input: { brandId: string; competitorName: string; url: string },
 ) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, input.brandId);
 
   let url: URL;
@@ -295,6 +297,7 @@ export async function savePastedPageText(
   pastedText: string,
 ) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getSnapshot(ctx, snapshotId);
   const text = pastedText.trim().slice(0, MAX_TEXT_BYTES);
   if (text.length < 200) {
@@ -315,6 +318,7 @@ export async function savePastedPageText(
 
 export async function analyzeSnapshot(ctx: AuthCtx, snapshotId: string) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   const snapshot = await getSnapshot(ctx, snapshotId);
   if (!snapshot.extractedText) {
     throw new ValidationError("Fetch the page (or paste its text) before analyzing.");
@@ -460,6 +464,7 @@ export const competitorMonitorHandler: JobHandler = async (payload, { orgId }) =
 /** Interactive "Monitor now" for one brand's tracked competitor URLs. */
 export async function monitorBrandCompetitors(ctx: AuthCtx, brandId: string) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, brandId);
   const job = await runJobNow({
     orgId: ctx.orgId,

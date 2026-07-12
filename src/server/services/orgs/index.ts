@@ -7,6 +7,11 @@ import {
 } from "@/server/auth/permissions";
 import { audit } from "@/server/services/audit";
 import {
+  requireActiveOrgAccess,
+  recordTrialNotification,
+  trialWindow,
+} from "@/server/services/access";
+import {
   ConflictError,
   NotFoundError,
   ValidationError,
@@ -58,9 +63,11 @@ export async function registerUserWithOrg(input: {
     .insert(schema.users)
     .values({ email, name: input.name.trim(), passwordHash })
     .returning();
+  // Trial starts at organization creation (spec: preferred start event #1).
+  const trial = trialWindow();
   const [org] = await db
     .insert(schema.organizations)
-    .values({ name: input.orgName.trim(), slug })
+    .values({ name: input.orgName.trim(), slug, ...trial })
     .returning();
   await db.insert(schema.memberships).values({
     orgId: org.id,
@@ -68,11 +75,21 @@ export async function registerUserWithOrg(input: {
     role: "super_admin",
   });
 
-  await audit(
-    { userId: user.id, orgId: org.id, role: "super_admin", email, name: user.name },
-    "org.created",
-    { entityType: "organization", entityId: org.id, metadata: { slug } },
-  );
+  const ctx = { userId: user.id, orgId: org.id, role: "super_admin" as const, email, name: user.name };
+  await audit(ctx, "org.created", {
+    entityType: "organization",
+    entityId: org.id,
+    metadata: { slug },
+  });
+  await audit(ctx, "trial.started", {
+    entityType: "organization",
+    entityId: org.id,
+    metadata: {
+      trialStartedAt: trial.trialStartedAt.toISOString(),
+      trialEndsAt: trial.trialEndsAt.toISOString(),
+    },
+  });
+  await recordTrialNotification(org.id, "trial_started");
 
   return { user, org };
 }
@@ -179,6 +196,7 @@ export async function createInvitation(
   input: { email: string; role: MemberRole },
 ) {
   requirePermission(ctx, "members:invite");
+  await requireActiveOrgAccess(ctx.orgId);
   const email = input.email.toLowerCase().trim();
 
   const token = randomToken();

@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -45,6 +46,7 @@ export async function listClaims(
 
 export async function createClaim(ctx: AuthCtx, input: ClaimInput) {
   requirePermission(ctx, "claims:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, input.brandId);
 
   if (input.type === "approved" && !input.substantiation.trim()) {
@@ -83,6 +85,7 @@ export async function createClaim(ctx: AuthCtx, input: ClaimInput) {
 
 export async function archiveClaim(ctx: AuthCtx, claimId: string) {
   requirePermission(ctx, "claims:write");
+  await requireActiveOrgAccess(ctx.orgId);
   const rows = await db
     .select()
     .from(schema.claims)

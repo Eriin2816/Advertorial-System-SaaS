@@ -8,7 +8,11 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
-import { memberRoleEnum, invitationStatusEnum } from "./enums";
+import {
+  memberRoleEnum,
+  invitationStatusEnum,
+  orgAccessStatusEnum,
+} from "./enums";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -20,16 +24,42 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const organizations = pgTable("organizations", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  settings: jsonb("settings")
-    .$type<Record<string, unknown>>()
-    .default({})
-    .notNull(),
-  ...timestamps,
-});
+export const organizations = pgTable(
+  "organizations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    settings: jsonb("settings")
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    /* ── 14-day trial / access model (one trial per org — lives on the row).
+       UTC timestamps are the authoritative access source; clients never
+       decide access. Payment happens OUTSIDE the app; a platform admin flips
+       access_status to full_access after external payment. ─────────────── */
+    accessStatus: orgAccessStatusEnum("access_status")
+      .default("trial")
+      .notNull(),
+    trialStartedAt: timestamp("trial_started_at", { withTimezone: true }),
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    trialExtendedAt: timestamp("trial_extended_at", { withTimezone: true }),
+    trialExtendedByUserId: uuid("trial_extended_by_user_id"),
+    trialExtensionReason: text("trial_extension_reason"),
+    fullAccessActivatedAt: timestamp("full_access_activated_at", {
+      withTimezone: true,
+    }),
+    fullAccessActivatedByUserId: uuid("full_access_activated_by_user_id"),
+    /** Safe external invoice/payment reference — never card data. */
+    paymentReference: text("payment_reference"),
+    accessNote: text("access_note"),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedByUserId: uuid("suspended_by_user_id"),
+    suspensionReason: text("suspension_reason"),
+    ...timestamps,
+  },
+  (t) => [index("organizations_access_idx").on(t.accessStatus, t.trialEndsAt)],
+);
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),

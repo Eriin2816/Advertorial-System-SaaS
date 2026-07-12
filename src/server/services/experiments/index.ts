@@ -1,5 +1,6 @@
 import { and, asc, countDistinct, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -85,6 +86,7 @@ export async function createExperiment(
   },
 ) {
   requirePermission(ctx, "experiments:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   if (input.variants.length < 2) {
     throw new ValidationError("An experiment needs at least two variants.");
   }
@@ -171,6 +173,7 @@ export async function createExperiment(
 
 export async function startExperiment(ctx: AuthCtx, experimentId: string) {
   requirePermission(ctx, "experiments:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   const { experiment } = await getExperiment(ctx, experimentId);
   if (experiment.status !== "draft" && experiment.status !== "stopped") {
     throw new ValidationError("Only draft or stopped experiments can start.");
@@ -192,6 +195,7 @@ export async function startExperiment(ctx: AuthCtx, experimentId: string) {
 
 export async function stopExperiment(ctx: AuthCtx, experimentId: string) {
   requirePermission(ctx, "experiments:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   const { experiment } = await getExperiment(ctx, experimentId);
   if (experiment.status !== "running") {
     throw new ValidationError("Only running experiments can be stopped.");
@@ -214,6 +218,7 @@ export async function declareWinner(
   note: string,
 ) {
   requirePermission(ctx, "experiments:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   const { experiment, variants } = await getExperiment(ctx, experimentId);
   const variant = variants.find((v) => v.variant.id === variantId);
   if (!variant) throw new NotFoundError("Variant not found.");
@@ -414,6 +419,7 @@ export async function updateExperimentSettings(
   input: { autoConclude: boolean; minSampleSize: number },
 ) {
   requirePermission(ctx, "experiments:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   await getExperiment(ctx, experimentId);
   if (input.minSampleSize < 10 || input.minSampleSize > 100_000) {
     throw new ValidationError("Minimum sample size must be between 10 and 100000.");

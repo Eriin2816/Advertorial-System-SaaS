@@ -10,6 +10,7 @@ import {
   createInvitation,
   updateApproverRoles,
 } from "@/server/services/orgs";
+import { requestFullAccess } from "@/server/services/access";
 import { toUserMessage } from "@/server/lib/errors";
 import { checkRateLimit, RATE_LIMITS } from "@/server/lib/rateLimit";
 import { MEMBER_ROLES, type MemberRole } from "@/shared/types";
@@ -17,6 +18,26 @@ import { MEMBER_ROLES, type MemberRole } from "@/shared/types";
 export type FormState =
   | { error?: string; success?: string; inviteUrl?: string }
   | undefined;
+
+export async function requestFullAccessAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const ctx = await getCtxOrThrow();
+    checkRateLimit(`mutation:${ctx.userId}`, RATE_LIMITS.mutation);
+    const note = String(formData.get("note") ?? "").trim() || undefined;
+    const result = await requestFullAccess(ctx, note);
+    revalidatePath("/settings");
+    return {
+      success: result.alreadyOpen
+        ? "Your request is already with our team — we've updated the note."
+        : "Request sent. We'll contact you with payment instructions; access is activated right after confirmation.",
+    };
+  } catch (err) {
+    return { error: toUserMessage(err) };
+  }
+}
 
 export async function updateProfileAction(
   _prev: FormState,

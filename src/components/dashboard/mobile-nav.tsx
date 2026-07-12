@@ -13,7 +13,13 @@ import type { MemberRole } from "@/shared/types";
  *  - moves focus into the drawer on open, restores it on close
  *  - ≥44px touch targets, safe-area aware
  */
-export function MobileNav({ role }: { role: MemberRole }) {
+export function MobileNav({
+  role,
+  platformAdmin = false,
+}: {
+  role: MemberRole;
+  platformAdmin?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -110,7 +116,7 @@ export function MobileNav({ role }: { role: MemberRole }) {
                 </svg>
               </button>
             </div>
-            <SidebarContent role={role} onNavigate={close} />
+            <SidebarContent role={role} platformAdmin={platformAdmin} onNavigate={close} />
           </div>
         </div>,
           document.body,

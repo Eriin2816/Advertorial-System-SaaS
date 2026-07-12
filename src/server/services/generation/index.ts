@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -119,6 +120,7 @@ async function callClaude(args: {
 
 export async function generateDraft(ctx: AuthCtx, inputs: GenerationInputs) {
   requirePermission(ctx, "drafts:generate");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const brand = await getBrand(ctx, inputs.brandId);
   const node = await getProductNode(ctx, inputs.productNodeId);
@@ -200,6 +202,7 @@ export async function regenerateDraft(
   revisionReason: string,
 ) {
   requirePermission(ctx, "drafts:generate");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const drafts = await db
     .select()

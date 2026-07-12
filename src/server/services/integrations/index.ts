@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -32,6 +33,7 @@ export async function upsertIntegration(
   input: { config: Record<string, string>; credentials?: string },
 ) {
   requirePermission(ctx, "integrations:manage");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const values: Partial<typeof schema.integrationSettings.$inferInsert> = {
     config: input.config,

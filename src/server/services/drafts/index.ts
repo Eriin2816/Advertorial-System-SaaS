@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   hasPermission,
   requirePermission,
@@ -117,6 +118,7 @@ export async function transitionDraft(
       `Your role can't move drafts to "${to.replaceAll("_", " ")}".`,
     );
   }
+  await requireActiveOrgAccess(ctx.orgId);
 
   const rows = await db
     .select()

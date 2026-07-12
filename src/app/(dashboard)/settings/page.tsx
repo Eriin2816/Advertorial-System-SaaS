@@ -10,20 +10,54 @@ import {
   PageHeader,
   Select,
 } from "@/components/ui";
-import { ProfileForm, InviteForm, ApproverRolesForm } from "./settings-forms";
+import {
+  ProfileForm,
+  InviteForm,
+  ApproverRolesForm,
+  RequestFullAccessForm,
+} from "./settings-forms";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { getApproverRoles } from "@/shared/approvals";
+import {
+  getOpenFullAccessRequest,
+  getOrgAccess,
+} from "@/server/services/access";
+import type { AccessState } from "@/shared/access";
 import { changeRoleAction } from "./actions";
 
 export const metadata = { title: "Settings" };
+
+const ACCESS_BADGE: Record<
+  AccessState,
+  { tone: "blue" | "success" | "warning" | "danger" | "neutral"; label: string }
+> = {
+  TRIAL_ACTIVE: { tone: "blue", label: "Free trial" },
+  TRIAL_EXPIRING: { tone: "warning", label: "Trial expiring" },
+  TRIAL_EXPIRED: { tone: "danger", label: "Trial expired" },
+  FULL_ACCESS: { tone: "success", label: "Full Access" },
+  SUSPENDED: { tone: "neutral", label: "Suspended" },
+};
+
+const fmtUTC = (d: Date | null) =>
+  d
+    ? d.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "—";
 
 export default async function SettingsPage() {
   const ctx = await requireCtx();
   const org = await getOrg(ctx);
   const members = await listMembers(ctx);
+  const access = await getOrgAccess(ctx.orgId);
+  const openRequest = await getOpenFullAccessRequest(ctx);
   const canManageMembers = hasPermission(ctx.role, "members:manage_roles");
   const canInvite = hasPermission(ctx.role, "members:invite");
   const canManageOrg = hasPermission(ctx.role, "org:manage");
+  const accessBadge = ACCESS_BADGE[access.state];
 
   return (
     <div>
@@ -33,6 +67,83 @@ export default async function SettingsPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="lg:col-span-2" id="trial">
+          <CardHeader
+            title="Plan & access"
+            description="Your 14-day free trial includes every feature. Payment is arranged with our team outside the app; full access is activated right after confirmation."
+            actions={<Badge tone={accessBadge.tone}>{accessBadge.label}</Badge>}
+          />
+          <div className="grid gap-6 px-5 py-4 lg:grid-cols-2">
+            <dl className="space-y-2 text-sm">
+              {access.status === "trial" && (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-muted">Trial started</dt>
+                    <dd className="text-ink-soft">{fmtUTC(access.trialStartedAt)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted">
+                      {access.state === "TRIAL_EXPIRED" ? "Trial ended" : "Trial ends"}
+                    </dt>
+                    <dd className="font-medium text-ink">{fmtUTC(access.trialEndsAt)}</dd>
+                  </div>
+                  {access.daysRemaining != null && access.state !== "TRIAL_EXPIRED" && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted">Days remaining</dt>
+                      <dd className="font-medium text-ink">{access.daysRemaining}</dd>
+                    </div>
+                  )}
+                  {access.state === "TRIAL_EXPIRED" && (
+                    <p className="rounded-lg bg-sunken px-3 py-2 text-[12.5px] text-muted">
+                      Your workspace is read-only: all data, drafts, analytics,
+                      and integration credentials are preserved. Activating full
+                      access restores everything instantly — no reconnection
+                      needed.
+                    </p>
+                  )}
+                </>
+              )}
+              {access.state === "FULL_ACCESS" && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Full access since</dt>
+                  <dd className="font-medium text-ink">
+                    {fmtUTC(access.fullAccessActivatedAt)}
+                  </dd>
+                </div>
+              )}
+              {access.state === "SUSPENDED" && (
+                <p className="rounded-lg bg-sunken px-3 py-2 text-[12.5px] text-muted">
+                  This workspace is suspended. Your data is preserved — contact
+                  support to restore access.
+                </p>
+              )}
+            </dl>
+            <div>
+              {access.state === "FULL_ACCESS" ? (
+                <p className="text-sm text-muted">
+                  You have full access to every AdvertsAI feature. Thanks for
+                  being a customer!
+                </p>
+              ) : canManageOrg ? (
+                openRequest ? (
+                  <div className="rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-3 text-[13px] text-accent-strong">
+                    <b>Request received ({openRequest.status.replaceAll("_", " ")}).</b>{" "}
+                    Our team will contact {openRequest.contactEmail} with payment
+                    instructions. Access is activated immediately after
+                    confirmation.
+                  </div>
+                ) : (
+                  <RequestFullAccessForm />
+                )
+              ) : (
+                <p className="text-sm text-muted">
+                  Ask a workspace admin to request full access.
+                </p>
+              )}
+            </div>
+          </div>
+        </Card>
+
         <Card>
           <CardHeader title="Profile" />
           <ProfileForm name={ctx.name} />

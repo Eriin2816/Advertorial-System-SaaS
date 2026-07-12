@@ -1,6 +1,7 @@
 import { and, count, countDistinct, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -73,6 +74,9 @@ export async function ingestEvent(trackingKey: string, input: TrackEventInput) {
     )
     .limit(1);
   if (!orgs[0]) throw new ValidationError("Unknown tracking key.");
+  // Expired/suspended orgs stop ingesting new reader events (write action);
+  // existing analytics remain readable in the dashboard.
+  await requireActiveOrgAccess(orgs[0].id);
 
   const propertiesJson = JSON.stringify(input.properties ?? {});
   if (propertiesJson.length > 8_000) {

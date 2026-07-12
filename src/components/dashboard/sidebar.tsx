@@ -85,17 +85,29 @@ export function BrandWordmark() {
  */
 export function SidebarContent({
   role,
+  platformAdmin = false,
   onNavigate,
 }: {
   role: MemberRole;
+  /** Platform operator (PLATFORM_ADMIN_EMAILS) — shows the Platform group. */
+  platformAdmin?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const isAdmin = role === "super_admin" || role === "admin";
+  const nav: typeof NAV = platformAdmin
+    ? [
+        ...NAV,
+        {
+          group: "Platform",
+          items: [{ href: "/admin", label: "Client Trials", icon: "audit" }],
+        },
+      ]
+    : NAV;
 
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
-      {NAV.map(({ group, items }) => {
+      {nav.map(({ group, items }) => {
         const visible = items.filter(
           (i) =>
             (!i.adminOnly || isAdmin) && (!i.perm || hasPermission(role, i.perm)),
@@ -143,13 +155,19 @@ export function SidebarContent({
 }
 
 /** Persistent desktop sidebar — hidden below lg; mobile uses the drawer. */
-export function Sidebar({ role }: { role: MemberRole }) {
+export function Sidebar({
+  role,
+  platformAdmin = false,
+}: {
+  role: MemberRole;
+  platformAdmin?: boolean;
+}) {
   return (
     <aside className="hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex">
       <div className="px-5 pb-5 pt-6">
         <BrandWordmark />
       </div>
-      <SidebarContent role={role} />
+      <SidebarContent role={role} platformAdmin={platformAdmin} />
     </aside>
   );
 }

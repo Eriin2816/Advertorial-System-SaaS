@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -47,6 +48,7 @@ export async function getBrand(ctx: AuthCtx, brandId: string) {
 
 export async function createBrand(ctx: AuthCtx, input: BrandInput) {
   requirePermission(ctx, "brands:write");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const slug = slugify(input.name);
   const dupe = await db
@@ -90,6 +92,7 @@ export async function updateBrand(
   input: BrandInput,
 ) {
   requirePermission(ctx, "brands:write");
+  await requireActiveOrgAccess(ctx.orgId);
   const existing = await getBrand(ctx, brandId);
 
   const complianceChanged =
@@ -132,6 +135,7 @@ export async function updateBrand(
 
 export async function archiveBrand(ctx: AuthCtx, brandId: string) {
   requirePermission(ctx, "brands:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, brandId);
   await db
     .update(schema.brands)

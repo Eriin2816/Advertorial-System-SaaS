@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   inviteMemberAction,
+  requestFullAccessAction,
   updateApproverRolesAction,
   updateProfileAction,
   type FormState,
@@ -14,9 +15,39 @@ import {
   Input,
   Select,
   Spinner,
+  Textarea,
 } from "@/components/ui";
 import { MEMBER_ROLES } from "@/shared/types";
 import { CONFIGURABLE_APPROVER_ROLES } from "@/shared/approvals";
+
+export function RequestFullAccessForm() {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    requestFullAccessAction,
+    undefined,
+  );
+  return (
+    <form action={formAction} className="space-y-3">
+      {state?.error && <Alert>{state.error}</Alert>}
+      {state?.success && <Alert tone="success">{state.success}</Alert>}
+      <Field
+        label="Note for our team"
+        hint="optional — e.g. preferred contact time or billing details"
+      >
+        <Textarea
+          name="note"
+          rows={2}
+          maxLength={2000}
+          placeholder="We'd like to continue after the trial…"
+        />
+      </Field>
+      <div className="flex justify-end">
+        <Button type="submit" variant="accent" disabled={pending}>
+          {pending ? <Spinner /> : "Request Full Access"}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 export function ProfileForm({ name }: { name: string }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(

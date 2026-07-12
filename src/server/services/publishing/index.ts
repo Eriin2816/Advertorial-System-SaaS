@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -76,6 +77,7 @@ async function getPageRecord(ctx: AuthCtx, pageRecordId: string) {
 /** Step 1 — create the page on Shopify as a hidden draft. */
 export async function createDraftPage(ctx: AuthCtx, draftId: string) {
   requirePermission(ctx, "publishing:manage");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const { draft, brandName, versions } = await getDraftWithVersions(ctx, draftId);
   if (draft.status !== "ready_for_shopify") {
@@ -132,6 +134,7 @@ export async function createDraftPage(ctx: AuthCtx, draftId: string) {
 /** Step 2 — the explicit human publish action (spec's publish approval). */
 export async function publishPage(ctx: AuthCtx, pageRecordId: string) {
   requirePermission(ctx, "publishing:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   const record = await getPageRecord(ctx, pageRecordId);
   if (record.status !== "draft_created" && record.status !== "unpublished") {
     throw new ValidationError("This page can't be published from its current state.");
@@ -179,6 +182,7 @@ export async function publishPage(ctx: AuthCtx, pageRecordId: string) {
 /** Rollback — hide the page on Shopify again (spec's rollback plan). */
 export async function unpublishPage(ctx: AuthCtx, pageRecordId: string) {
   requirePermission(ctx, "publishing:manage");
+  await requireActiveOrgAccess(ctx.orgId);
   const record = await getPageRecord(ctx, pageRecordId);
   if (record.status !== "published") {
     throw new ValidationError("Only published pages can be unpublished.");
@@ -216,6 +220,7 @@ export async function unpublishPage(ctx: AuthCtx, pageRecordId: string) {
  */
 export async function applyWinnerToPage(ctx: AuthCtx, experimentId: string) {
   requirePermission(ctx, "publishing:manage");
+  await requireActiveOrgAccess(ctx.orgId);
 
   const experiments = await db
     .select()

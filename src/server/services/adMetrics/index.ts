@@ -1,5 +1,6 @@
 import { and, desc, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -119,6 +120,7 @@ export async function importAdMetrics(
 ) {
   requirePermission(ctx, "analytics:read");
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, input.brandId);
   if (!AD_SOURCES.includes(input.source)) {
     throw new ValidationError("Unknown ad source.");

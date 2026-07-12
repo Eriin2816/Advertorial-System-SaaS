@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -56,6 +57,7 @@ async function loadDraftAndLatestVersion(orgId: string, draftId: string) {
  */
 export async function sendDraftForReview(ctx: AuthCtx, draftId: string) {
   requirePermission(ctx, "drafts:send_for_review");
+  await requireActiveOrgAccess(ctx.orgId);
   const { draft, version } = await loadDraftAndLatestVersion(ctx.orgId, draftId);
   assertTransition(draft.status, "sent_for_review");
 
@@ -244,6 +246,7 @@ export async function decideDraftFromDashboard(
       `Your role (${ctx.role.replaceAll("_", " ")}) can't act on approvals in this workspace.`,
     );
   }
+  await requireActiveOrgAccess(ctx.orgId);
   const { version } = await loadDraftAndLatestVersion(ctx.orgId, args.draftId);
   return applyDecision({
     orgId: ctx.orgId,
@@ -271,6 +274,9 @@ export async function decideDraftFromSlack(args: {
   channel?: string;
   messageTs?: string;
 }) {
+  // Trial/access enforcement also covers the Slack webhook path — an expired
+  // or suspended org can't approve via Slack buttons either.
+  await requireActiveOrgAccess(args.value.orgId);
   return applyDecision({
     orgId: args.value.orgId,
     draftId: args.value.draftId,

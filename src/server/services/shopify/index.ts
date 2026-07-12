@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
+import { requireActiveOrgAccess } from "@/server/services/access";
 import {
   requirePermission,
   type AuthCtx,
@@ -112,6 +113,7 @@ export const shopifySyncHandler: JobHandler = async (payload, { orgId }) => {
 /** Interactive sync from the UI. */
 export async function syncBrandProducts(ctx: AuthCtx, brandId: string) {
   requirePermission(ctx, "nodes:write");
+  await requireActiveOrgAccess(ctx.orgId);
   await getBrand(ctx, brandId); // org scope check
 
   const job = await runJobNow({

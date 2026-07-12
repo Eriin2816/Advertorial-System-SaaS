@@ -12,6 +12,8 @@ const { auth } = NextAuth(authConfig);
 //  - /api/webhooks/slack: Slack signature verification
 //  - /api/analytics/track: rate limiting + schema validation + org key
 //  - /api/health: no sensitive data
+//  - /api/jobs/run: CRON_SECRET bearer auth inside the route (scheduler path;
+//    session-based calls are additionally permission-checked in the handler)
 const PUBLIC_PREFIXES = [
   "/login",
   "/register",
@@ -23,6 +25,7 @@ const PUBLIC_PREFIXES = [
   "/api/webhooks",
   "/api/analytics/track",
   "/api/health",
+  "/api/jobs/run",
 ];
 
 export default auth((req) => {
