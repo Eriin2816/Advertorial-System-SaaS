@@ -1,10 +1,15 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────────────────
-   DashboardAI design tokens — professional light UI.
-   Deep ink-blue primary · graphite neutrals · sharp cyan accent.
+   AdvertsAI design tokens.
+   Light: professional, deep ink-blue primary · graphite · cyan accent.
+   Dark:  near-black "cosmic" surfaces · brand blue lifted · bright cyan accent.
+   Typography: editorial serif display · clean sans body · mono labels.
+   Theme is switched via  [data-theme="light"|"dark"]  on <html> (and can be
+   re-scoped on any element, e.g. the auth screen forces dark).
    ──────────────────────────────────────────────────────────────────────── */
-:root {
+:root,
+[data-theme="light"] {
   /* canvas & surfaces */
   --canvas: #f4f5f7;
   --surface: #ffffff;
@@ -35,6 +40,43 @@
   --warning-soft: #fdf1dc;
   --danger: #b3261e;
   --danger-soft: #fbe9e7;
+
+  /* elevation (theme-aware via @theme reference below) */
+  --sh-card: 0 1px 2px rgb(20 24 31 / 0.04), 0 1px 3px rgb(20 24 31 / 0.06);
+  --sh-pop: 0 4px 12px rgb(20 24 31 / 0.08), 0 12px 32px rgb(20 24 31 / 0.1);
+}
+
+[data-theme="dark"] {
+  --canvas: #080a0f;
+  --surface: #12151d;
+  --surface-sunken: #0c0f15;
+  --border: #222a37;
+  --border-strong: #333d4d;
+
+  --ink-900: #eef1f7;
+  --ink-700: #c2c9d6;
+  --ink-500: #8890a1;
+  --ink-400: #5c6577;
+
+  /* brand blue, lifted so it reads on near-black */
+  --primary: #3f6fe4;
+  --primary-hover: #5b86f2;
+  --primary-soft: #17233d;
+
+  /* our cyan, bright on black (the reference's green → our brand colour) */
+  --accent: #22d3ee;
+  --accent-strong: #67e8f9;
+  --accent-soft: #0e2a33;
+
+  --success: #34d399;
+  --success-soft: #0f281e;
+  --warning: #fbbf24;
+  --warning-soft: #2a2410;
+  --danger: #f87171;
+  --danger-soft: #2b1517;
+
+  --sh-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --sh-pop: 0 10px 30px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.45);
 }
 
 @theme inline {
@@ -65,11 +107,20 @@
   --color-danger-soft: var(--danger-soft);
 
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-instrument), sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular",
+    monospace;
 
-  --shadow-card: 0 1px 2px rgb(20 24 31 / 0.04), 0 1px 3px rgb(20 24 31 / 0.06);
-  --shadow-pop: 0 4px 12px rgb(20 24 31 / 0.08), 0 12px 32px rgb(20 24 31 / 0.10);
+  --shadow-card: var(--sh-card);
+  --shadow-pop: var(--sh-pop);
+}
+
+html {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
@@ -77,6 +128,9 @@ body {
   color: var(--ink-900);
   font-family: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01", "cv05";
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 ::selection {
@@ -95,6 +149,13 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* Mono label helper — uppercase, tracked (reference tag/status look) */
+.label-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 /* Staggered entrance for page content */
@@ -133,9 +194,103 @@ body {
   }
 }
 
+/* ── Cosmic auth background (recreates the reference video) ─────────────── */
+.cosmic {
+  background:
+    radial-gradient(120% 80% at 50% -10%, #101827 0%, transparent 55%),
+    radial-gradient(90% 60% at 12% 108%, #0b2733 0%, transparent 55%),
+    radial-gradient(70% 50% at 92% 8%, #14203a 0%, transparent 60%),
+    #05070b;
+}
+/* twinkling starfield */
+.cosmic-stars {
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 75% 20%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 40% 70%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1px 1px at 88% 62%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1px 1px at 60% 44%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 10% 80%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 30% 12%, rgb(103 232 249 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 82% 88%, rgb(103 232 249 / 0.4), transparent);
+  background-repeat: no-repeat;
+  animation: twinkle 6s ease-in-out infinite;
+}
+/* corner light bloom (bottom-left, like the video) */
+.cosmic-bloom {
+  background: radial-gradient(
+    60% 55% at 8% 100%,
+    rgb(34 211 238 / 0.22) 0%,
+    rgb(63 111 228 / 0.1) 30%,
+    transparent 62%
+  );
+  animation: glow-pulse 9s ease-in-out infinite;
+}
+/* vertical light beams descending from the top */
+.cosmic-beams {
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(255 255 255 / 0.12),
+      transparent 60%
+    ),
+    linear-gradient(to bottom, rgb(103 232 249 / 0.1), transparent 55%);
+  background-repeat: no-repeat;
+  background-size:
+    1px 70%,
+    1px 60%;
+  background-position:
+    46% 0,
+    54% 0;
+  filter: blur(0.5px);
+  animation: beam-drift 11s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2%);
+  }
+}
+@keyframes beam-drift {
+  0%,
+  100% {
+    opacity: 0.55;
+    background-position:
+      46% 0,
+      54% 0;
+  }
+  50% {
+    opacity: 0.9;
+    background-position:
+      47% 0,
+      53% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise-in,
+  .cosmic-stars,
+  .cosmic-bloom,
+  .cosmic-beams,
   [class*="animate-"] {
     animation: none !important;
+  }
+  body {
+    transition: none;
   }
 }

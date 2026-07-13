@@ -27,28 +27,29 @@ export default async function InvitePage({
 
   if (error) {
     return (
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+      <div className="text-center">
+        <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
           Invitation unavailable
-        </h2>
-        <p className="mt-2 text-sm text-muted">{error}</p>
+        </h1>
+        <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-ink-soft">
+          {error}
+        </p>
       </div>
     );
   }
 
   return (
-    <div>
-      <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+    <div className="text-center">
+      <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
         Join {orgName}
-      </h2>
-      <p className="mt-1 text-sm text-muted">
+      </h1>
+      <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-ink-soft">
         You&apos;ve been invited as{" "}
-        <span className="font-medium text-ink-soft">
-          {role.replaceAll("_", " ")}
-        </span>{" "}
+        <span className="font-medium text-ink">{role.replaceAll("_", " ")}</span>{" "}
         ({email}).
       </p>
-      <div className="mt-8">
+
+      <div className="mt-9 rounded-2xl border border-white/10 bg-[#0c0f15]/70 p-6 text-left shadow-pop backdrop-blur-md sm:p-7">
         <InviteForm token={token} />
       </div>
     </div>

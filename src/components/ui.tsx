@@ -174,7 +174,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeTones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide ${badgeTones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -284,7 +284,7 @@ export function THead({ cols }: { cols: string[] }) {
         {cols.map((c) => (
           <th
             key={c}
-            className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted"
+            className="px-4 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-wide text-muted"
           >
             {c}
           </th>
