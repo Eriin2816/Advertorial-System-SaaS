@@ -15,7 +15,7 @@ export function Topbar({
 }) {
   return (
     <header
-      className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur sm:px-6"
+      className="relative z-30 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3 sm:px-6"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">

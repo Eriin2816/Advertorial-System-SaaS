@@ -35,7 +35,7 @@ export function ShopifySection({
         title="Shopify products"
         description={
           configured
-            ? "Synced from the Admin API into the local cache (Module 4A)."
+            ? "Synced from the Admin API into the local cache."
             : "Configure a store domain + Admin token in Integrations to sync."
         }
         actions={

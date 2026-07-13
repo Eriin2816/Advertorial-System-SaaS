@@ -73,7 +73,7 @@ export default async function ResearchPage({
     <div>
       <PageHeader
         title="Research Library"
-        description="Module 5 — structured advertorial intelligence. Approved items feed the generator as winning examples; import candidates from competitor analysis."
+        description="Structured advertorial intelligence. Approved items feed the generator as winning examples; import candidates from competitor analysis."
       />
 
       <div className="space-y-6">

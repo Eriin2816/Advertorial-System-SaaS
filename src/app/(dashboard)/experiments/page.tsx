@@ -62,7 +62,7 @@ export default async function ExperimentsPage() {
     <div>
       <PageHeader
         title="Experiments"
-        description="A/B tests on tokenized assignment links — variant traffic, conversion tracking, and manual winner declaration (Module 10)."
+        description="A/B tests on tokenized assignment links — variant traffic, conversion tracking, and manual winner declaration."
       />
 
       <div className="space-y-6">

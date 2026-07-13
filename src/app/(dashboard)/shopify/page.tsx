@@ -42,7 +42,7 @@ export default async function ShopifyPublishingPage() {
     <div>
       <PageHeader
         title="Shopify Publishing"
-        description="Module 9 — pages are created hidden, published only by an explicit human action, and can be rolled back. Every step is logged."
+        description="Pages are created hidden, published only by an explicit human action, and can be rolled back. Every step is logged."
       />
 
       {!cfg && (

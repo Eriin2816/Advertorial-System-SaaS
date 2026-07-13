@@ -54,15 +54,15 @@ export default async function AnalyticsPage() {
     <div>
       <PageHeader
         title="Analytics"
-        description="Internal analytics module (Module 10). Reader funnel, landing page performance, and brand rollups from measured events — scores are never invented."
+        description="Reader funnel, landing page performance, and brand rollups from measured events — scores are never invented."
       />
 
-      {/* Ad performance (Module 4D) */}
+      {/* Ad performance */}
       <div className="mb-6">
         <Card>
           <CardHeader
             title="Ad performance — last 90 days"
-            description="Imported spend/results by source (Module 4D). CPA and ROAS are computed from imported figures only; Meta/Google API sync lands when credentials are connected."
+            description="Imported spend/results by source. CPA and ROAS are computed from imported figures only; Meta/Google API sync lands when credentials are connected."
           />
           {adSummary.length === 0 ? (
             <p className="px-5 py-6 text-center text-sm text-muted">
